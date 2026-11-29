@@ -237,6 +237,8 @@ export default function Landing() {
               <NavDropdownEnlace href="#/afc-champions-elite">Explicación</NavDropdownEnlace>
               <NavDropdownEtiqueta>CAF</NavDropdownEtiqueta>
               <NavDropdownProximamente>Competiciones africanas</NavDropdownProximamente>
+              <NavDropdownEtiqueta>CONMEBOL</NavDropdownEtiqueta>
+              <NavDropdownProximamente>Copa Libertadores</NavDropdownProximamente>
               <NavDropdownEtiqueta>FIFA</NavDropdownEtiqueta>
               <NavDropdownEtiqueta>Copa Intercontinental 2026</NavDropdownEtiqueta>
               <NavDropdownEnlace href="#/simulador-copa-intercontinental">Simulador</NavDropdownEnlace>
