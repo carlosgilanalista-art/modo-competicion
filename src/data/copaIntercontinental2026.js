@@ -26,15 +26,15 @@ export const EQUIPOS = [
 export const PLAZA_CONMEBOL = {
   id: "conmebol",
   confederacion: "CONMEBOL",
-  estado: "finalistas", // "por_determinar" | "semifinalistas" | "finalistas" | "campeon"
+  estado: "campeon", // "por_determinar" | "semifinalistas" | "finalistas" | "campeon"
   candidatos: [ // { id, nombre, pais } — finalistas de la Libertadores 2026
     { id: "palmeiras", nombre: "Palmeiras", pais: "Brasil" },
     { id: "estudiantes", nombre: "Estudiantes", pais: "Argentina" },
   ],
-  campeon: null, // id | null
+  campeon: "palmeiras", // id | null — Palmeiras 1-0 Estudiantes, final del 28/11/2026 (Ramón Sosa, 52')
   generico: { id: "conmebol-generico", nombre: "Campeón de la Libertadores (por determinar)" },
   // Texto de la fila de CONMEBOL en la tabla de equipos del artículo (el simulador no lo usa).
-  articulo: { equipo: "Palmeiras o Estudiantes", acceso: "Campeón de la Libertadores 2026 (final el 28/11 en el Estadio Centenario de Montevideo)" },
+  articulo: { equipo: "Palmeiras", acceso: "Campeón de la Libertadores 2026 (final el 28/11 en el Estadio Centenario de Montevideo)" },
 };
 
 // `enfrentamiento` es el texto de la tabla del cuadro del artículo (el simulador no lo usa).
