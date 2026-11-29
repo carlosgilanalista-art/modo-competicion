@@ -136,7 +136,7 @@ export default function ArticuloCopaIntercontinental() {
           <P>Cada confederación manda a su campeón continental:</P>
           <Tabla cabeceras={["Confederación", "Equipo", "Cómo llegó"]} filas={FILAS_EQUIPOS} anchoMin={620} />
           <P>
-            La plaza de la CONMEBOL se decide en la final de la Libertadores, entre el Palmeiras y el Estudiantes de La Plata, el 28/11 en el Estadio Centenario de Montevideo. El campeón de la OFC es el Auckland FC, que ganó la final de la OFC Pro League 2026 por 2-1 al South Melbourne el 24/05 en Eden Park.
+            La plaza de la CONMEBOL es del Palmeiras, que ganó la final de la Libertadores 2026 por 1-0 al Estudiantes de La Plata el 28/11 en el Estadio Centenario de Montevideo. El campeón de la OFC es el Auckland FC, que ganó la final de la OFC Pro League 2026 por 2-1 al South Melbourne el 24/05 en Eden Park.
           </P>
         </Seccion>
 
@@ -175,8 +175,7 @@ export default function ArticuloCopaIntercontinental() {
 
         <Seccion etiqueta="06" titulo="Lo que viene">
           <Lista>
-            <li>28/11: final de la Libertadores entre Palmeiras y Estudiantes en Montevideo. El ganador será el rival de Toluca en el Derbi de las Américas.</li>
-            <li>09/12: Derbi de las Américas (Doha).</li>
+            <li>09/12: Derbi de las Américas, Toluca contra el Palmeiras (Doha).</li>
             <li>12/12: Copa Challenger entre el Mamelodi Sundowns y el vencedor del Derbi (Doha).</li>
             <li>16/12: Final del PSG contra el vencedor de la Copa Challenger (Al Rayyan).</li>
           </Lista>
