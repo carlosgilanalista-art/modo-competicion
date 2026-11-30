@@ -10,6 +10,7 @@ import ArticuloCopaIntercontinental from "./ArticuloCopaIntercontinental.jsx";
 import ArticuloCopaDelRey from "./ArticuloCopaDelRey.jsx";
 import ResultadosReales from "./ResultadosReales.jsx";
 import useDocumentMeta from "./useDocumentMeta.js";
+import { resolverMarcaEmbed } from "./data/embedClientes.js";
 import { REGLA_DESEMPATE, EQUIPOS, PLAZA_CONMEBOL, PARTIDOS } from "./data/copaIntercontinental2026.js";
 import { CATEGORIAS as CATEGORIAS_REY, EQUIPOS as EQUIPOS_REY, PREVIA as PREVIA_REY, R1 as R1_REY, R1_RESULTADOS_REAL as R1_RESULTADOS_REAL_REY, R2_SORTEO_REAL as R2_SORTEO_REAL_REY, R2_RESULTADOS_REAL as R2_RESULTADOS_REAL_REY, CATEGORIA_SORTEO as CATEGORIA_SORTEO_REY, SUPERCOPA_IDS as SUPERCOPA_IDS_REY, EUROPA_REY as EUROPA_REY_DATOS, R3_SORTEO_REAL as R3_SORTEO_REAL_REY, R4_SORTEO_REAL as R4_SORTEO_REAL_REY, R5_SORTEO_REAL as R5_SORTEO_REAL_REY, SF_SORTEO_REAL as SF_SORTEO_REAL_REY, R3_RESULTADOS_REAL as R3_RESULTADOS_REAL_REY, R4_RESULTADOS_REAL as R4_RESULTADOS_REAL_REY, R5_RESULTADOS_REAL as R5_RESULTADOS_REAL_REY } from "./data/copaDelRey2026.js";
 import { useResultadosReales, precargarRonda, ganadorRealR1, perdedorRealR1, sorteoRealParaPool } from "./datosReales.js";
@@ -6490,7 +6491,7 @@ function Supuesto({ children, colores = TEMA_EQ }) {
   return (
     <span title="Valor por defecto configurable — no es un dato oficial de la UEFA" style={{
       fontSize: 9, fontWeight: 700, letterSpacing: 0.5, padding: "2px 6px", borderRadius: 4,
-      background: `${colores.alerta}22`, color: colores.alerta, border: `1px solid ${colores.alerta}55`, marginLeft: 8, whiteSpace: "nowrap",
+      background: `${colores.alerta}22`, color: colores.alerta, border: `1px solid ${colores.alerta}55`, marginLeft: 8, whiteSpace: "var(--eq-etiqueta, nowrap)",
     }}>{children ?? "SUPUESTO"}</span>
   );
 }
@@ -6535,7 +6536,7 @@ function EQGrupoCard({ grupo, eq, colores }) {
   const inputStyle = { width: 34, background: colores.inputBg, border: `1px solid ${colores.inputBorder}`, borderRadius: 4, color: colores.acento, padding: "2px 3px", fontFamily: "'JetBrains Mono', monospace", fontSize: 12, textAlign: "center" };
   const jornadas = Array.from({ length: Math.max(...grupo.partidos.map((m) => m.jornada)) }, (_, j) => grupo.partidos.filter((m) => m.jornada === j + 1));
   return (
-    <div style={{ background: colores.tarjeta, border: `1px solid ${colores.borde}`, borderRadius: 12, padding: "16px 18px" }}>
+    <div style={{ background: colores.tarjeta, border: `1px solid ${colores.borde}`, borderRadius: 12, padding: "16px clamp(8px, 3vw, 18px)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 18 }}>
           Grupo {grupo.id} <span style={{ color: colores.textoSuave, fontSize: 12, fontFamily: "'JetBrains Mono', monospace" }}>({grupo.tamano})</span>
@@ -6553,12 +6554,12 @@ function EQGrupoCard({ grupo, eq, colores }) {
             {partidos.map((m) => {
               const r = eq.resClasif[m.clave];
               return (
-                <div key={m.clave} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ color: colores.texto, fontSize: 12, flex: 1, textAlign: "right", minWidth: 90 }}><ConBandera nombre={m.local} /></span>
+                <div key={m.clave} data-eq-fila style={{ display: "flex", alignItems: "center", gap: "clamp(3px, 1.2vw, 6px)" }}>
+                  <span style={{ color: colores.texto, fontSize: "clamp(11px, 3.4vw, 12px)", flex: 1, textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}><ConBandera nombre={m.local} /></span>
                   <input type="number" min="0" value={r?.gl ?? ""} onChange={(e) => eq.cambiarClasif(m.clave, "gl", e.target.value)} style={inputStyle} />
                   <span style={{ color: colores.textoSuave, fontSize: 11 }}>-</span>
                   <input type="number" min="0" value={r?.gv ?? ""} onChange={(e) => eq.cambiarClasif(m.clave, "gv", e.target.value)} style={inputStyle} />
-                  <span style={{ color: colores.texto, fontSize: 12, flex: 1, minWidth: 90 }}><ConBandera nombre={m.visitante} /></span>
+                  <span style={{ color: colores.texto, fontSize: "clamp(11px, 3.4vw, 12px)", flex: 1, minWidth: 0, overflowWrap: "anywhere" }}><ConBandera nombre={m.visitante} /></span>
                   {r && (r.gl !== undefined || r.gv !== undefined) && (
                     <button onClick={() => eq.reiniciarPartidoClasif(m.clave)} title="Reiniciar resultado"
                       style={{ background: "none", border: "none", color: colores.textoSuave, fontSize: 11, cursor: "pointer" }}>↺</button>
@@ -6740,7 +6741,7 @@ function EQEtapa4Grupos({ eq, colores }) {
         <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 18 }}>Etapa 4 · Fase de grupos de clasificación</span>
         <BotonAleatorio onClick={eq.rellenarTodoClasif} label="Simular todos los grupos" colores={colores} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 14 }}>
         {eq.gruposCal.map((g) => <EQGrupoCard key={g.id} grupo={g} eq={eq} colores={colores} />)}
       </div>
     </div>
@@ -6853,6 +6854,63 @@ function SimuladorEuro2028Page({ eq }) {
           se usa solo para desempates, bombos y siembra de la repesca, nunca para sesgar un resultado.
         </footer>
       </div>
+    </div>
+  );
+}
+
+// ---- Simulador incrustable (#/embed/<competición>?cliente=&c1=&c2=) — ver docs/EMBED.md ----
+let embedCargaEnviada = false; // una sola vez por carga de página
+
+function embedOrigen() {
+  if (window.top === window) return "sin_iframe";
+  const ancestro = window.location.ancestorOrigins?.[0];
+  if (ancestro) return ancestro;
+  try { return new URL(document.referrer).origin; } catch { return "directo"; }
+}
+
+const EMBED_ENLACE_MC = { href: "https://modocompeticion.com/", target: "_blank", rel: "noopener" };
+
+function EmbedPage({ hash, eq }) {
+  const [ruta, query = ""] = hash.split("?");
+  const competicion = ruta.split("/")[2] || "";
+  const disponible = competicion === "euro2028";
+  const marca = useMemo(() => resolverMarcaEmbed(new URLSearchParams(query)), [query]);
+  const colores = { ...TEMA_EQ, acento: `#${marca.c1}` };
+  useDocumentMeta({
+    title: "Simulador de la clasificación para la EURO 2028 · Modo Competición",
+    description: "Simulador incrustable de la clasificación para la EURO 2028.",
+  });
+  useEffect(() => {
+    if (!disponible || embedCargaEnviada) return;
+    embedCargaEnviada = true;
+    window.gtag?.("event", "embed_carga", { embed_comp: competicion, embed_cliente: marca.id, embed_origen: embedOrigen() });
+  }, [disponible, competicion, marca.id]);
+
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: colores.fondo, fontFamily: "'Inter', sans-serif" }}>
+      <style>{"body { margin: 0; } @media (max-width: 420px) { main { --eq-etiqueta: normal; } [data-eq-fila] img { display: none; } [data-eq-fila] input { width: 28px !important; } }"}</style>
+      <div data-embed="banda" style={{ background: `#${marca.c2}`, padding: "8px 12px", display: "flex", justifyContent: "center" }}>
+        <img src={marca.logo} alt={marca.nombre} style={{ height: 40, maxWidth: "100%", objectFit: "contain" }} />
+      </div>
+      <main style={{ flex: 1, width: "100%", maxWidth: 800, margin: "0 auto", padding: "12px 12px 4px", boxSizing: "border-box" }}>
+        {disponible ? (
+          <>
+            <h1 style={{ fontFamily: "'Oswald', sans-serif", color: colores.texto, fontSize: 20, marginBottom: 12 }}>Clasificación para la Euro 2028</h1>
+            <EQEtapa3Sorteo eq={eq} colores={colores} />
+            <EQEtapa4Grupos eq={eq} colores={colores} />
+            <EQEtapa4Resumen eq={eq} colores={colores} />
+            <EQEtapa5Repesca eq={eq} colores={colores} />
+            <EQEtapaFinal eq={eq} colores={colores} />
+          </>
+        ) : (
+          <p style={{ color: colores.texto, fontSize: 14 }}>
+            Competición no disponible. <a {...EMBED_ENLACE_MC} style={{ color: colores.acento }}>Ir a Modo Competición</a>
+          </p>
+        )}
+      </main>
+      <footer data-embed="atribucion" style={{ position: "sticky", bottom: 0, zIndex: 10, background: colores.tarjeta, borderTop: `1px solid ${colores.borde}`, padding: "8px 12px", textAlign: "center", fontSize: 12 }}>
+        <a {...EMBED_ENLACE_MC} style={{ color: colores.texto, fontWeight: 600 }}>Simulador de Modo Competición</a>
+      </footer>
     </div>
   );
 }
@@ -7955,7 +8013,7 @@ export default function App() {
   // empieza por "#/simulador", así que el orden de las ramas es lo que las separa.
   // Mismo cuidado con el simulador de la ACL Elite: la rama de
   // "#/simulador-afc-champions-elite" va ANTES que la de "#/simulador".
-  const vista = hash.startsWith("#/simulador-copa-del-rey") ? "simulador-rey" : hash.startsWith("#/simulador-afc-champions-elite") ? "simulador-afc" : hash.startsWith("#/simulador-copa-intercontinental") ? "simulador-copa" : hash.startsWith("#/simulador-clasificacion-euro2028") ? "simulador-eq" : hash.startsWith("#/simulador-selecciones") ? "simulador-nl" : hash.startsWith("#/simulador") ? "simulador" : hash.startsWith("#/formato-liga") ? "formato-liga" : hash.startsWith("#/formato") ? "formato" : hash.startsWith("#/nations-league") ? "nations-league" : hash.startsWith("#/euro2028") ? "euro2028" : hash.startsWith("#/afc-champions-elite") ? "afc-champions-elite" : hash.startsWith("#/procedimiento-sorteo-ucl") ? "procedimiento-sorteo-ucl" : hash.startsWith("#/copa-intercontinental") ? "copa-intercontinental" : hash.startsWith("#/copa-del-rey") ? "copa-del-rey" : hash.startsWith("#/resultados") ? "resultados" : "inicio";
+  const vista = hash.startsWith("#/embed") ? "embed" : hash.startsWith("#/simulador-copa-del-rey") ? "simulador-rey" : hash.startsWith("#/simulador-afc-champions-elite") ? "simulador-afc" : hash.startsWith("#/simulador-copa-intercontinental") ? "simulador-copa" : hash.startsWith("#/simulador-clasificacion-euro2028") ? "simulador-eq" : hash.startsWith("#/simulador-selecciones") ? "simulador-nl" : hash.startsWith("#/simulador") ? "simulador" : hash.startsWith("#/formato-liga") ? "formato-liga" : hash.startsWith("#/formato") ? "formato" : hash.startsWith("#/nations-league") ? "nations-league" : hash.startsWith("#/euro2028") ? "euro2028" : hash.startsWith("#/afc-champions-elite") ? "afc-champions-elite" : hash.startsWith("#/procedimiento-sorteo-ucl") ? "procedimiento-sorteo-ucl" : hash.startsWith("#/copa-intercontinental") ? "copa-intercontinental" : hash.startsWith("#/copa-del-rey") ? "copa-del-rey" : hash.startsWith("#/resultados") ? "resultados" : "inicio";
 
   useEffect(() => {
     if (hash.startsWith("#/simulador/")) {
@@ -7976,20 +8034,23 @@ export default function App() {
     <>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');`}</style>
 
-      <a href="https://forms.gle/Vyqkoy7G6daEJdX27" target="_blank" rel="noopener noreferrer" style={{
-        position: "fixed", bottom: 20, right: 20, zIndex: 1000,
-        display: "inline-flex", alignItems: "center", gap: 8,
-        background: vista === "simulador" ? tabs.find((tb) => tb.id === tab).color
-          : vista === "simulador-afc" ? (regionAFC === "oeste" ? TEMA_AFC_OESTE.acento : TEMA_AFC_ESTE.acento)
-          : TEMA_CL.acento,
-        color: "#0B1420",
-        borderRadius: 8, padding: "12px 22px", fontSize: 15, fontWeight: 700,
-        fontFamily: "'Oswald', sans-serif", textDecoration: "none",
-        boxShadow: "0 4px 14px rgba(0,0,0,0.35)",
-      }}>
-        💬 Danos tu opinión
-      </a>
+      {vista !== "embed" && (
+        <a href="https://forms.gle/Vyqkoy7G6daEJdX27" target="_blank" rel="noopener noreferrer" style={{
+          position: "fixed", bottom: 20, right: 20, zIndex: 1000,
+          display: "inline-flex", alignItems: "center", gap: 8,
+          background: vista === "simulador" ? tabs.find((tb) => tb.id === tab).color
+            : vista === "simulador-afc" ? (regionAFC === "oeste" ? TEMA_AFC_OESTE.acento : TEMA_AFC_ESTE.acento)
+            : TEMA_CL.acento,
+          color: "#0B1420",
+          borderRadius: 8, padding: "12px 22px", fontSize: 15, fontWeight: 700,
+          fontFamily: "'Oswald', sans-serif", textDecoration: "none",
+          boxShadow: "0 4px 14px rgba(0,0,0,0.35)",
+        }}>
+          💬 Danos tu opinión
+        </a>
+      )}
 
+      {vista === "embed" && <EmbedPage hash={hash} eq={eq} />}
       {vista === "inicio" && <Landing />}
       {vista === "formato" && <Articulo />}
       {vista === "formato-liga" && <ArticuloFaseLiga />}
