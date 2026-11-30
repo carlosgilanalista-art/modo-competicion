@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba del embed · página externa</title>
+<style>body{margin:0;font-family:Georgia,serif;background:#fff}h2{font-size:16px;margin:16px 0 6px}iframe{display:block}</style>
+</head>
+<body>
+<!-- URL base configurable: embed-prueba.html?base=http://localhost:4173  (por defecto, producción) -->
+<h2>demo-a</h2><iframe data-cliente="demo-a" width="100%" height="800" style="border:0;max-width:800px" title="Simulador de la clasificación para la EURO 2028 · Modo Competición"></iframe>
+<h2>demo-b</h2><iframe data-cliente="demo-b" width="100%" height="800" style="border:0;max-width:800px" title="Simulador de la clasificación para la EURO 2028 · Modo Competición"></iframe>
+<script>
+  const base = (new URLSearchParams(location.search).get("base") || "https://modocompeticion.com").replace(/\/$/, "");
+  document.querySelectorAll("iframe[data-cliente]").forEach((f) => { f.src = base + "/#/embed/euro2028?cliente=" + f.dataset.cliente; });
+</script>
+</body>
+</html>

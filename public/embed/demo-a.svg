@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="48" viewBox="0 0 240 48">
+  <rect x="4" y="8" width="10" height="32" fill="#F2B134"/>
+  <rect x="18" y="8" width="10" height="32" fill="#F2B134" opacity="0.5"/>
+  <text x="40" y="31" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">La Banda Izquierda</text>
+</svg>

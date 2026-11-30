@@ -110,3 +110,16 @@ Referencias conocidas: UCL Q1 = 14 eliminatorias · UECL Q2 = 49 eliminatorias.
 - Dominio: registrado en IONOS, DNS apuntando a Vercel
 
 **Consecuencia:** todo lo que entra en `main` sale a producción. No hay entorno de staging. Por eso el gate previo a fusionar no es opcional (ver `CONVENCIONES.md`).
+
+---
+
+## 7. Simulador incrustable (embed, capa 1)
+
+- **Ruta:** `#/embed/euro2028?cliente=<id>&c1=<hex>&c2=<hex>`. Es la primera rama de la cadena `vista` en `App()`. Ruta por hash: sin `vercel.json` ni reescrituras.
+- **Vista:** `EmbedPage` (inline en `src/App.jsx`) reutiliza `EQEtapa3Sorteo`, `EQEtapa4Grupos`, `EQEtapa4Resumen`, `EQEtapa5Repesca` y `EQEtapaFinal` con el mismo estado `eq`. Sin cabecera, menú ni botón de opinión; atribución fija al pie. Motor y sorteo sin cambios.
+- **Marca:** módulo puro `src/data/embedClientes.js`; logos en `public/embed/`. No hay parámetro de logo. `c1` = acento; `c2` = banda del logo; solo hex de 6 caracteres.
+- **Estrecho (≤ 420 px):** dentro del embed se ocultan las banderas en las filas de partido, se estrechan los marcadores y las etiquetas pueden partir línea.
+- **Analytics:** evento `embed_carga` (`embed_comp`, `embed_cliente`, `embed_origen`), una vez por carga.
+- **Cabeceras:** el repo no configura ninguna (`X-Frame-Options`, `frame-ancestors`). Que Vercel no bloquee el iframe se comprueba en producción. Con rutas por hash, no se puede limitar el permiso solo al embed por ruta.
+
+Uso y fragmento: `docs/EMBED.md`.
