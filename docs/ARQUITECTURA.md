@@ -120,6 +120,6 @@ Referencias conocidas: UCL Q1 = 14 eliminatorias · UECL Q2 = 49 eliminatorias.
 - **Marca:** módulo puro `src/data/embedClientes.js`; logos en `public/embed/`. No hay parámetro de logo. `c1` = acento; `c2` = banda del logo; solo hex de 6 caracteres.
 - **Estrecho (≤ 420 px):** dentro del embed se ocultan las banderas en las filas de partido, se estrechan los marcadores y las etiquetas pueden partir línea.
 - **Analytics:** evento `embed_carga` (`embed_comp`, `embed_cliente`, `embed_origen`), una vez por carga.
-- **Cabeceras:** el repo no configura ninguna (`X-Frame-Options`, `frame-ancestors`). Que Vercel no bloquee el iframe se comprueba en producción. Con rutas por hash, no se puede limitar el permiso solo al embed por ruta.
+- **Cabeceras:** el repo no configura ninguna (`X-Frame-Options`, `frame-ancestors`). Comprobado el 05/12/2026: `www.modocompeticion.com/` no envía `X-Frame-Options` ni `Content-Security-Policy`, y `modocompeticion.com` redirige con 308 a `www`; el iframe carga desde páginas externas. Con rutas por hash, no se puede limitar el permiso solo al embed por ruta.
 
 Uso y fragmento: `docs/EMBED.md`.
