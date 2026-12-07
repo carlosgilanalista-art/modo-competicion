@@ -369,11 +369,76 @@ export const R2_FECHA = "2026-12-02";
 // [{ id: "R2-01", a: "R1-xx", b: "R1-yy" }, ...] (28 cruces), en el orden de extracción de las bolas
 // (a = primera bola, es local si los dos son de la misma categoría). a/b son ids de R1: el equipo es
 // el ganador de ese cruce, así que vale aunque algún cruce de la 1ª siga sin resolver el día del sorteo.
-export const R2_SORTEO_REAL = null;
+// Cargado el 07/12/2026 desde el sorteo del 23/11 (RFEF, imágenes de la noticia "La Copa del Rey Mapfre define el camino hacia los
+// dieciseisavos de final"). El ORDEN de los ids sigue la maquetación de las imágenes (filas de izquierda a derecha, Grupo Norte 18 y
+// Grupo Sur 10): no consta como orden de extracción de las bolas (🔴). Los emparejamientos y la localía sí son los oficiales; a = local.
+export const R2_SORTEO_REAL = [
+  { id: "R2-01", a: "R1-11", b: "R1-15" }, // Sestao River Club – Villarreal CF
+  { id: "R2-02", a: "R1-30", b: "R1-07" }, // CD Numancia – Athletic Club
+  { id: "R2-03", a: "R1-47", b: "R1-10" }, // Club Portugalete – RC Deportivo
+  { id: "R2-04", a: "R1-45", b: "R1-14" }, // Arosa SC – RC Celta
+  { id: "R2-05", a: "R1-53", b: "R1-03" }, // RS Gimnástica Torrelavega – Deportivo Alavés
+  { id: "R2-06", a: "R1-55", b: "R1-05" }, // Real Ávila CF – Getafe CF
+  { id: "R2-07", a: "R1-51", b: "R1-09" }, // Reus FC Reddis – Real Racing Club
+  { id: "R2-08", a: "R1-48", b: "R1-17" }, // SD Huesca – Girona FC
+  { id: "R2-09", a: "R1-49", b: "R1-06" }, // SD Amorebieta – CA Osasuna
+  { id: "R2-10", a: "R1-38", b: "R1-18" }, // UE Sant Andreu – SD Eibar
+  { id: "R2-11", a: "R1-37", b: "R1-12" }, // CE Europa – Rayo Vallecano
+  { id: "R2-12", a: "R1-40", b: "R1-36" }, // Cultural Leonesa – CD Castellón
+  { id: "R2-13", a: "R1-41", b: "R1-23" }, // SD Ponferradina – FC Andorra
+  { id: "R2-14", a: "R1-39", b: "R1-19" }, // CD Mirandés – CD Leganés
+  { id: "R2-15", a: "R1-46", b: "R1-20" }, // Zamora CF – Real Valladolid
+  { id: "R2-16", a: "R1-44", b: "R1-22" }, // Real Zaragoza – Burgos CF
+  { id: "R2-17", a: "R1-42", b: "R1-29" }, // CF Rayo Majadahonda – RCD Mallorca
+  { id: "R2-18", a: "R1-27", b: "R1-21" }, // CE Sabadell – Real Sporting de Gijón
+  { id: "R2-19", a: "R1-26", b: "R1-08" }, // CD Atlético Paso – Sevilla FC
+  { id: "R2-20", a: "R1-43", b: "R1-13" }, // CD Extremadura – Real Betis
+  { id: "R2-21", a: "R1-52", b: "R1-01" }, // FC Cartagena – Elche CF
+  { id: "R2-22", a: "R1-56", b: "R1-16" }, // Antequera CF – Levante UD
+  { id: "R2-23", a: "R1-54", b: "R1-02" }, // CD Coria – Málaga CF
+  { id: "R2-24", a: "R1-50", b: "R1-04" }, // Real Jaén – Valencia CF
+  { id: "R2-25", a: "R1-24", b: "R1-33" }, // UD Almería – Granada CF
+  { id: "R2-26", a: "R1-35", b: "R1-31" }, // CD Eldense – CD Tenerife
+  { id: "R2-27", a: "R1-32", b: "R1-25" }, // Albacete Balompié – UD Las Palmas
+  { id: "R2-28", a: "R1-28", b: "R1-34" }, // AD Ceuta FC – Cádiz CF
+];
 
 // Resultados reales de la 2ª eliminatoria, clave `local|visitante` con los nombres de EQUIPOS (mismo formato que
 // R1_RESULTADOS_REAL). Solo se aplican sobre el sorteo real.
-export const R2_RESULTADOS_REAL = {};
+// 28 de 28 (1, 2 y 3/12/2026). Marcadores de las notas de resultados de la RFEF; desglose de 90'/prórroga/penaltis de investigación en prensa y
+// webs de clubes (sin acta arbitral): 7 pasaron de los 90' (5 en prórroga y 2 en penaltis); los otros 21 constan como 90' por exclusión (la RFEF y la
+// prensa enumeran los de prórroga). Rayo Majadahonda–Mallorca: la tabla de la RFEF dice 0-1, pero su propio texto, la web del Mallorca y la prensa dan
+// 1-1 y 4-3 en penaltis (🔴). Atlético Paso–Sevilla: 1-8 (una tabla de EFE publicó 1-7, 🔴).
+export const R2_RESULTADOS_REAL = {
+  "Sestao River Club|Villarreal CF": { gA: 1, gB: 2 }, // R2-01
+  "CD Numancia|Athletic Club": { gA: 0, gB: 2 }, // R2-02
+  "Club Portugalete|RC Deportivo": { gA: 2, gB: 3 }, // R2-03
+  "Arosa SC|RC Celta": { gA: 1, gB: 0 }, // R2-04
+  "RS Gimnástica Torrelavega|Deportivo Alavés": { gA: 0, gB: 2 }, // R2-05
+  "Real Ávila CF|Getafe CF": { gA: 1, gB: 0 }, // R2-06
+  "Reus FC Reddis|Real Racing Club": { gA: 3, gB: 1 }, // R2-07
+  "SD Huesca|Girona FC": { gA: 2, gB: 3 }, // R2-08
+  "SD Amorebieta|CA Osasuna": { gA: 0, gB: 3 }, // R2-09
+  "UE Sant Andreu|SD Eibar": { gA: 3, gB: 0 }, // R2-10
+  "CE Europa|Rayo Vallecano": { gA: 4, gB: 4, etA: 0, etB: 0, penA: 4, penB: 3 }, // R2-11
+  "Cultural Leonesa|CD Castellón": { gA: 0, gB: 4 }, // R2-12
+  "SD Ponferradina|FC Andorra": { gA: 0, gB: 0, etA: 1, etB: 2 }, // R2-13
+  "CD Mirandés|CD Leganés": { gA: 4, gB: 4, etA: 1, etB: 0 }, // R2-14
+  "Zamora CF|Real Valladolid": { gA: 0, gB: 0, etA: 1, etB: 0 }, // R2-15
+  "Real Zaragoza|Burgos CF": { gA: 5, gB: 0 }, // R2-16
+  "CF Rayo Majadahonda|RCD Mallorca": { gA: 0, gB: 0, etA: 1, etB: 1, penA: 4, penB: 3 }, // R2-17
+  "CE Sabadell|Real Sporting de Gijón": { gA: 0, gB: 3 }, // R2-18
+  "CD Atlético Paso|Sevilla FC": { gA: 1, gB: 8 }, // R2-19
+  "CD Extremadura|Real Betis": { gA: 1, gB: 3 }, // R2-20
+  "FC Cartagena|Elche CF": { gA: 3, gB: 3, etA: 1, etB: 0 }, // R2-21
+  "Antequera CF|Levante UD": { gA: 2, gB: 0 }, // R2-22
+  "CD Coria|Málaga CF": { gA: 0, gB: 2 }, // R2-23
+  "Real Jaén|Valencia CF": { gA: 0, gB: 2 }, // R2-24
+  "UD Almería|Granada CF": { gA: 0, gB: 2 }, // R2-25
+  "CD Eldense|CD Tenerife": { gA: 1, gB: 2 }, // R2-26
+  "Albacete Balompié|UD Las Palmas": { gA: 2, gB: 1 }, // R2-27
+  "AD Ceuta FC|Cádiz CF": { gA: 1, gB: 1, etA: 0, etB: 1 }, // R2-28
+};
 
 // Categoría con la que cuenta cada equipo para el sorteo y la localía a partir de la 2ª eliminatoria. Los 4 de la
 // Copa Federación juegan la liga 2026/27 en Segunda Federación (🟢, calendarios RFEF del 14/08) y el art. 9 reagrupa
