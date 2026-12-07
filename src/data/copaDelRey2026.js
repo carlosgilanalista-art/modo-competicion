@@ -472,7 +472,26 @@ export const EUROPA_REY = {
 // Sorteos reales de cada ronda: null hasta que se celebren. Mismo formato que R2_SORTEO_REAL:
 // [{ id: "R3-01", a: slot, b: slot }, ...] donde slot es el id de un cruce de la ronda anterior ("R2-05") o, en dieciseisavos,
 // "EQ:<id de equipo>" para los de la Supercopa. a = primera bola. Semifinales: ids SF-01 y SF-02 (a = ida en casa, 🔴 supuesto).
-export const R3_SORTEO_REAL = null;
+// Dieciseisavos: sorteo real del 04/12/2026 (RFEF), 16 cruces a partido único el 15, 16 y 17/12 (🟢 calendario RFEF). Local: inferior categoría; el orden de los
+// ids R3-01 a R3-16 sigue el orden del calendario de la RFEF, no consta el de las bolas (🔴). Slots: id del cruce de la 2ª (ganador real) o "EQ:" para la Supercopa.
+export const R3_SORTEO_REAL = [
+  { id: "R3-01", a: "R2-15", b: "R2-20" }, // Zamora CF – Real Betis
+  { id: "R3-02", a: "R2-11", b: "R2-23" }, // CE Europa – Málaga CF
+  { id: "R3-03", a: "R2-22", b: "R2-01" }, // Antequera CF – Villarreal CF
+  { id: "R3-04", a: "R2-21", b: "R2-19" }, // FC Cartagena – Sevilla FC
+  { id: "R3-05", a: "R2-16", b: "EQ:fc-barcelona" }, // Real Zaragoza – FC Barcelona
+  { id: "R3-06", a: "R2-12", b: "R2-27" }, // CD Castellón – Albacete Balompié
+  { id: "R3-07", a: "R2-08", b: "R2-05" }, // Girona FC – Deportivo Alavés
+  { id: "R3-08", a: "R2-07", b: "EQ:real-sociedad" }, // Reus FC Reddis – Real Sociedad
+  { id: "R3-09", a: "R2-17", b: "R2-09" }, // CF Rayo Majadahonda – CA Osasuna
+  { id: "R3-10", a: "R2-14", b: "R2-03" }, // CD Mirandés – RC Deportivo
+  { id: "R3-11", a: "R2-10", b: "R2-24" }, // UE Sant Andreu – Valencia CF
+  { id: "R3-12", a: "R2-04", b: "EQ:atletico-de-madrid" }, // Arosa SC – Atlético de Madrid
+  { id: "R3-13", a: "R2-28", b: "R2-18" }, // Cádiz CF – Real Sporting de Gijón
+  { id: "R3-14", a: "R2-13", b: "R2-26" }, // FC Andorra – CD Tenerife
+  { id: "R3-15", a: "R2-25", b: "R2-02" }, // Granada CF – Athletic Club
+  { id: "R3-16", a: "R2-06", b: "EQ:real-madrid" }, // Real Ávila CF – Real Madrid
+];
 export const R4_SORTEO_REAL = null;
 export const R5_SORTEO_REAL = null;
 export const SF_SORTEO_REAL = null;
