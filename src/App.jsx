@@ -5873,6 +5873,228 @@ const EQ_SORTEO_REAL = [ // sorteo real 6/12/2026 (Belfast); nota oficial UEFA c
     { nombre: "Gibraltar", bombo: 5, equipos: ["Gibraltar"], esPO: false, tipoQF: null },
   ] },
 ];
+// Calendario oficial de la fase de grupos de la clasificación EURO 2028 (UEFA, "EQ 26-28 qualifying group stage fixtures by group", pasado por Carlos el 08/12/2026):
+// [jornada, fecha, hora CET, local, visitante]. Grupos A-F: jornadas 5-10; G-L: 1-10. Las plazas provisionales usan los mismos nombres que EQ_SORTEO_REAL;
+// una hora "20:45/18:00" aplica la primera si juega el cuartofinalista listado primero (Noruega en D y E) y la segunda si no.
+// Solo vale para el sorteo real sin editar: con otra composición de grupos, eqCalendarioReal devuelve null y se usa el calendario genérico.
+const EQ_CALENDARIO_REAL = {
+  A: [
+    [5, "2027-09-24", "20:45", "Chequia", "Ganador QF2"],
+    [5, "2027-09-24", "20:45", "Islas Feroe", "Polonia"],
+    [6, "2027-09-27", "20:45", "Islas Feroe", "Ganador QF2"],
+    [6, "2027-09-27", "20:45", "Polonia", "Chequia"],
+    [7, "2027-10-01", "20:45", "Chequia", "Islas Feroe"],
+    [7, "2027-10-01", "20:45", "Ganador QF2", "Polonia"],
+    [8, "2027-10-04", "20:45", "Polonia", "Islas Feroe"],
+    [8, "2027-10-04", "20:45", "Ganador QF2", "Chequia"],
+    [9, "2027-11-13", "18:00", "Islas Feroe", "Chequia"],
+    [9, "2027-11-13", "20:45", "Polonia", "Ganador QF2"],
+    [10, "2027-11-16", "20:45", "Chequia", "Polonia"],
+    [10, "2027-11-16", "20:45", "Ganador QF2", "Islas Feroe"],
+  ],
+  B: [
+    [5, "2027-09-23", "18:00", "Armenia", "República de Irlanda"],
+    [5, "2027-09-23", "20:45", "Derrotado QF2", "Macedonia del Norte"],
+    [6, "2027-09-26", "20:45", "Derrotado QF2", "Armenia"],
+    [6, "2027-09-26", "20:45", "República de Irlanda", "Macedonia del Norte"],
+    [7, "2027-09-30", "20:45", "Macedonia del Norte", "Armenia"],
+    [7, "2027-09-30", "20:45", "República de Irlanda", "Derrotado QF2"],
+    [8, "2027-10-03", "18:00", "Armenia", "Derrotado QF2"],
+    [8, "2027-10-03", "20:45", "Macedonia del Norte", "República de Irlanda"],
+    [9, "2027-11-12", "18:00", "Armenia", "Macedonia del Norte"],
+    [9, "2027-11-12", "20:45", "Derrotado QF2", "República de Irlanda"],
+    [10, "2027-11-15", "20:45", "Macedonia del Norte", "Derrotado QF2"],
+    [10, "2027-11-15", "20:45", "República de Irlanda", "Armenia"],
+  ],
+  C: [
+    [5, "2027-09-24", "20:45", "Bulgaria", "Eslovenia"],
+    [5, "2027-09-24", "20:45", "Islandia", "Ganador QF1"],
+    [6, "2027-09-27", "20:45", "Islandia", "Eslovenia"],
+    [6, "2027-09-27", "20:45", "Ganador QF1", "Bulgaria"],
+    [7, "2027-10-01", "20:45", "Bulgaria", "Islandia"],
+    [7, "2027-10-01", "20:45", "Eslovenia", "Ganador QF1"],
+    [8, "2027-10-04", "20:45", "Ganador QF1", "Islandia"],
+    [8, "2027-10-04", "20:45", "Eslovenia", "Bulgaria"],
+    [9, "2027-11-13", "18:00", "Islandia", "Bulgaria"],
+    [9, "2027-11-13", "20:45", "Ganador QF1", "Eslovenia"],
+    [10, "2027-11-16", "20:45", "Bulgaria", "Ganador QF1"],
+    [10, "2027-11-16", "20:45", "Eslovenia", "Islandia"],
+  ],
+  D: [
+    [5, "2027-09-25", "20:45/18:00", "Derrotado QF4", "Estonia"],
+    [5, "2027-09-25", "20:45", "Serbia", "Israel"],
+    [6, "2027-09-28", "20:45", "Israel", "Estonia"],
+    [6, "2027-09-28", "20:45", "Serbia", "Derrotado QF4"],
+    [7, "2027-10-02", "20:45/18:00", "Derrotado QF4", "Israel"],
+    [7, "2027-10-02", "20:45", "Estonia", "Serbia"],
+    [8, "2027-10-05", "20:45", "Estonia", "Derrotado QF4"],
+    [8, "2027-10-05", "20:45", "Israel", "Serbia"],
+    [9, "2027-11-11", "20:45", "Israel", "Derrotado QF4"],
+    [9, "2027-11-11", "20:45", "Serbia", "Estonia"],
+    [10, "2027-11-14", "18:00", "Estonia", "Israel"],
+    [10, "2027-11-14", "18:00", "Derrotado QF4", "Serbia"],
+  ],
+  E: [
+    [5, "2027-09-25", "20:45/18:00", "Suecia", "Ganador QF4"],
+    [5, "2027-09-25", "20:45", "Bielorrusia", "Rumanía"],
+    [6, "2027-09-28", "20:45", "Ganador QF4", "Rumanía"],
+    [6, "2027-09-28", "20:45", "Suecia", "Bielorrusia"],
+    [7, "2027-10-02", "20:45/18:00", "Ganador QF4", "Bielorrusia"],
+    [7, "2027-10-02", "20:45", "Rumanía", "Suecia"],
+    [8, "2027-10-05", "20:45", "Bielorrusia", "Suecia"],
+    [8, "2027-10-05", "20:45", "Rumanía", "Ganador QF4"],
+    [9, "2027-11-11", "20:45", "Bielorrusia", "Ganador QF4"],
+    [9, "2027-11-11", "20:45", "Suecia", "Rumanía"],
+    [10, "2027-11-14", "20:45/18:00", "Ganador QF4", "Suecia"],
+    [10, "2027-11-14", "20:45/18:00", "Rumanía", "Bielorrusia"],
+  ],
+  F: [
+    [5, "2027-09-25", "18:00", "Georgia", "Ganador QF3"],
+    [5, "2027-09-25", "20:45", "Chipre", "Gales"],
+    [6, "2027-09-28", "18:00", "Georgia", "Gales"],
+    [6, "2027-09-28", "20:45", "Ganador QF3", "Chipre"],
+    [7, "2027-10-02", "15:00", "Chipre", "Georgia"],
+    [7, "2027-10-02", "20:45", "Gales", "Ganador QF3"],
+    [8, "2027-10-05", "20:45", "Ganador QF3", "Georgia"],
+    [8, "2027-10-05", "20:45", "Gales", "Chipre"],
+    [9, "2027-11-12", "18:00", "Georgia", "Chipre"],
+    [9, "2027-11-12", "20:45", "Ganador QF3", "Gales"],
+    [10, "2027-11-15", "20:45", "Chipre", "Ganador QF3"],
+    [10, "2027-11-15", "20:45", "Gales", "Georgia"],
+  ],
+  G: [
+    [1, "2027-03-26", "20:45", "Luxemburgo", "Lituania"],
+    [1, "2027-03-26", "20:45", "Irlanda del Norte", "Montenegro"],
+    [2, "2027-03-29", "18:00", "Lituania", "Irlanda del Norte"],
+    [2, "2027-03-29", "20:45", "Montenegro", "Luxemburgo"],
+    [3, "2027-06-12", "15:00", "Luxemburgo", "Irlanda del Norte"],
+    [3, "2027-06-12", "20:45", "Derrotado QF1", "Montenegro"],
+    [4, "2027-06-15", "20:45", "Montenegro", "Lituania"],
+    [4, "2027-06-15", "20:45", "Irlanda del Norte", "Derrotado QF1"],
+    [5, "2027-09-24", "20:45", "Montenegro", "Irlanda del Norte"],
+    [5, "2027-09-24", "20:45", "Derrotado QF1", "Luxemburgo"],
+    [6, "2027-09-27", "20:45", "Lituania", "Derrotado QF1"],
+    [6, "2027-09-27", "20:45", "Luxemburgo", "Montenegro"],
+    [7, "2027-10-01", "20:45", "Lituania", "Luxemburgo"],
+    [7, "2027-10-01", "20:45", "Derrotado QF1", "Irlanda del Norte"],
+    [8, "2027-10-04", "20:45", "Montenegro", "Derrotado QF1"],
+    [8, "2027-10-04", "20:45", "Irlanda del Norte", "Lituania"],
+    [9, "2027-11-13", "15:00", "Lituania", "Montenegro"],
+    [9, "2027-11-13", "20:45", "Luxemburgo", "Derrotado QF1"],
+    [10, "2027-11-16", "20:45", "Irlanda del Norte", "Luxemburgo"],
+    [10, "2027-11-16", "20:45", "Derrotado QF1", "Lituania"],
+  ],
+  H: [
+    [1, "2027-03-26", "20:45", "Grecia", "Kazajistán"],
+    [1, "2027-03-26", "20:45", "Liechtenstein", "Ucrania"],
+    [2, "2027-03-29", "16:00", "Kazajistán", "Liechtenstein"],
+    [2, "2027-03-29", "20:45", "Ucrania", "Grecia"],
+    [3, "2027-06-11", "16:00", "Kazajistán", "Hungría"],
+    [3, "2027-06-11", "20:45", "Grecia", "Liechtenstein"],
+    [4, "2027-06-14", "20:45", "Hungría", "Grecia"],
+    [4, "2027-06-14", "20:45", "Ucrania", "Kazajistán"],
+    [5, "2027-09-23", "20:45", "Liechtenstein", "Grecia"],
+    [5, "2027-09-23", "20:45", "Ucrania", "Hungría"],
+    [6, "2027-09-26", "15:00", "Kazajistán", "Ucrania"],
+    [6, "2027-09-26", "20:45", "Hungría", "Liechtenstein"],
+    [7, "2027-09-30", "20:45", "Grecia", "Hungría"],
+    [7, "2027-09-30", "20:45", "Liechtenstein", "Kazajistán"],
+    [8, "2027-10-03", "15:00", "Kazajistán", "Grecia"],
+    [8, "2027-10-03", "20:45", "Hungría", "Ucrania"],
+    [9, "2027-11-12", "20:45", "Hungría", "Kazajistán"],
+    [9, "2027-11-12", "20:45", "Ucrania", "Liechtenstein"],
+    [10, "2027-11-15", "20:45", "Grecia", "Ucrania"],
+    [10, "2027-11-15", "20:45", "Liechtenstein", "Hungría"],
+  ],
+  I: [
+    [1, "2027-03-26", "18:00", "Azerbaiyán", "San Marino"],
+    [1, "2027-03-26", "18:00", "Turquía", "Eslovaquia"],
+    [2, "2027-03-29", "20:45", "San Marino", "Turquía"],
+    [2, "2027-03-29", "20:45", "Eslovaquia", "Azerbaiyán"],
+    [3, "2027-06-12", "18:00", "Azerbaiyán", "Derrotado QF3"],
+    [3, "2027-06-12", "20:45", "Eslovaquia", "San Marino"],
+    [4, "2027-06-15", "20:45", "Derrotado QF3", "Eslovaquia"],
+    [4, "2027-06-15", "20:45", "Turquía", "Azerbaiyán"],
+    [5, "2027-09-25", "15:00", "San Marino", "Eslovaquia"],
+    [5, "2027-09-25", "20:45", "Turquía", "Derrotado QF3"],
+    [6, "2027-09-28", "18:00", "Azerbaiyán", "Turquía"],
+    [6, "2027-09-28", "20:45", "Derrotado QF3", "San Marino"],
+    [7, "2027-10-02", "20:45", "San Marino", "Azerbaiyán"],
+    [7, "2027-10-02", "20:45", "Eslovaquia", "Derrotado QF3"],
+    [8, "2027-10-05", "18:00", "Azerbaiyán", "Eslovaquia"],
+    [8, "2027-10-05", "20:45", "Derrotado QF3", "Turquía"],
+    [9, "2027-11-11", "18:00", "Turquía", "San Marino"],
+    [9, "2027-11-11", "20:45", "Derrotado QF3", "Azerbaiyán"],
+    [10, "2027-11-14", "20:45", "San Marino", "Derrotado QF3"],
+    [10, "2027-11-14", "20:45", "Eslovaquia", "Turquía"],
+  ],
+  J: [
+    [1, "2027-03-26", "20:45", "Malta", "Escocia"],
+    [1, "2027-03-26", "20:45", "Suiza", "Letonia"],
+    [2, "2027-03-29", "20:45", "Escocia", "Letonia"],
+    [2, "2027-03-29", "20:45", "Suiza", "Malta"],
+    [3, "2027-06-11", "20:45", "Malta", "Dinamarca"],
+    [3, "2027-06-11", "20:45", "Escocia", "Suiza"],
+    [4, "2027-06-14", "20:45", "Dinamarca", "Escocia"],
+    [4, "2027-06-14", "20:45", "Letonia", "Malta"],
+    [5, "2027-09-23", "20:45", "Letonia", "Escocia"],
+    [5, "2027-09-23", "20:45", "Suiza", "Dinamarca"],
+    [6, "2027-09-26", "20:45", "Dinamarca", "Letonia"],
+    [6, "2027-09-26", "20:45", "Malta", "Suiza"],
+    [7, "2027-09-30", "20:45", "Letonia", "Suiza"],
+    [7, "2027-09-30", "20:45", "Escocia", "Dinamarca"],
+    [8, "2027-10-03", "20:45", "Dinamarca", "Malta"],
+    [8, "2027-10-03", "20:45", "Suiza", "Escocia"],
+    [9, "2027-11-12", "18:00", "Letonia", "Dinamarca"],
+    [9, "2027-11-12", "20:45", "Escocia", "Malta"],
+    [10, "2027-11-15", "20:45", "Dinamarca", "Suiza"],
+    [10, "2027-11-15", "20:45", "Malta", "Letonia"],
+  ],
+  K: [
+    [1, "2027-03-26", "20:45", "Albania", "Finlandia"],
+    [1, "2027-03-26", "20:45", "Andorra", "Italia"],
+    [2, "2027-03-29", "20:45", "Albania", "Andorra"],
+    [2, "2027-03-29", "20:45", "Italia", "Finlandia"],
+    [3, "2027-06-11", "20:45", "Bosnia y Herzegovina", "Italia"],
+    [3, "2027-06-11", "20:45", "Finlandia", "Andorra"],
+    [4, "2027-06-14", "20:45", "Andorra", "Bosnia y Herzegovina"],
+    [4, "2027-06-14", "20:45", "Italia", "Albania"],
+    [5, "2027-09-23", "20:45", "Albania", "Bosnia y Herzegovina"],
+    [5, "2027-09-23", "20:45", "Finlandia", "Italia"],
+    [6, "2027-09-26", "18:00", "Andorra", "Albania"],
+    [6, "2027-09-26", "18:00", "Bosnia y Herzegovina", "Finlandia"],
+    [7, "2027-09-30", "20:45", "Finlandia", "Albania"],
+    [7, "2027-09-30", "20:45", "Italia", "Bosnia y Herzegovina"],
+    [8, "2027-10-03", "18:00", "Bosnia y Herzegovina", "Andorra"],
+    [8, "2027-10-03", "20:45", "Albania", "Italia"],
+    [9, "2027-11-13", "18:00", "Finlandia", "Bosnia y Herzegovina"],
+    [9, "2027-11-13", "20:45", "Italia", "Andorra"],
+    [10, "2027-11-16", "20:45", "Andorra", "Finlandia"],
+    [10, "2027-11-16", "20:45", "Bosnia y Herzegovina", "Albania"],
+  ],
+  L: [
+    [1, "2027-03-26", "20:45", "Kosovo", "Austria"],
+    [1, "2027-03-26", "20:45", "Moldavia", "Gibraltar"],
+    [2, "2027-03-29", "20:45", "Austria", "Moldavia"],
+    [2, "2027-03-29", "20:45", "Gibraltar", "Kosovo"],
+    [3, "2027-06-12", "20:45", "Gibraltar", "Austria"],
+    [3, "2027-06-12", "20:45", "Kosovo", "Croacia"],
+    [4, "2027-06-15", "20:45", "Croacia", "Gibraltar"],
+    [4, "2027-06-15", "20:45", "Moldavia", "Kosovo"],
+    [5, "2027-09-24", "20:45", "Austria", "Gibraltar"],
+    [5, "2027-09-24", "20:45", "Moldavia", "Croacia"],
+    [6, "2027-09-27", "20:45", "Croacia", "Austria"],
+    [6, "2027-09-27", "20:45", "Kosovo", "Moldavia"],
+    [7, "2027-10-01", "20:45", "Croacia", "Kosovo"],
+    [7, "2027-10-01", "20:45", "Gibraltar", "Moldavia"],
+    [8, "2027-10-04", "20:45", "Austria", "Croacia"],
+    [8, "2027-10-04", "20:45", "Kosovo", "Gibraltar"],
+    [9, "2027-11-11", "20:45", "Gibraltar", "Croacia"],
+    [9, "2027-11-11", "20:45", "Moldavia", "Austria"],
+    [10, "2027-11-14", "15:00", "Austria", "Kosovo"],
+    [10, "2027-11-14", "15:00", "Croacia", "Moldavia"],
+  ],
+};
 const EQ_RESULTADOS_REALES_PARCIALES = {}; // { [clavePartido]: { gl, gv } } — se va rellenando durante 2027
 
 // ============================================================
@@ -6080,18 +6302,34 @@ function eqCalendarioGrupo(gid, nombres) {
   const m = lista.length, rondas = m - 1;
   let actuales = [...lista];
   const ida = [];
+  const base = nombres.length === 4 ? 4 : 0; // los grupos de cuatro (A-F) juegan las jornadas 5-10
   for (let r = 0; r < rondas; r++) {
     for (let i = 0; i < m / 2; i++) {
       const a = actuales[i], b = actuales[m - 1 - i];
       if (a !== null && b !== null) {
         const [local, visitante] = r % 2 === 0 ? [a, b] : [b, a];
-        ida.push({ jornada: r + 1, local, visitante, clave: `${gid}|${local}|${visitante}` });
+        ida.push({ jornada: base + r + 1, local, visitante, clave: `${gid}|${local}|${visitante}` });
       }
     }
     actuales = [actuales[0], actuales[m - 1], ...actuales.slice(1, m - 1)];
   }
   const vuelta = ida.map((p) => ({ jornada: p.jornada + rondas, local: p.visitante, visitante: p.local, clave: `${gid}|${p.visitante}|${p.local}` }));
   return [...ida, ...vuelta];
+}
+
+// Calendario oficial (EQ_CALENDARIO_REAL) de un grupo, con las plazas provisionales sustituidas por las selecciones reales
+// cuando ya se conocen. `sinResolver` y `resueltas` son las entradas del grupo antes y después de resolver los cuartos (mismo orden).
+// Devuelve null si el grupo no tiene calendario o su composición no es la del sorteo real (sorteo simulado o editado).
+function eqCalendarioReal(gid, sinResolver, resueltas) {
+  const real = EQ_CALENDARIO_REAL[gid];
+  if (!real || sinResolver.length !== resueltas.length) return null;
+  const nombre = new Map(sinResolver.map((e, i) => [e.nombre, resueltas[i].nombre]));
+  const enCalendario = new Set(real.flatMap(([, , , l, v]) => [l, v]));
+  if (enCalendario.size !== nombre.size || ![...enCalendario].every((n) => nombre.has(n))) return null;
+  return real.map(([jornada, fecha, hora, l, v]) => {
+    const local = nombre.get(l), visitante = nombre.get(v);
+    return { jornada, local, visitante, clave: `${gid}|${local}|${visitante}`, fecha, hora };
+  });
 }
 
 // Estadísticas de un grupo, con exclusión opcional de partidos contra un
@@ -6317,7 +6555,7 @@ export {
   EQ_PROHIBIDOS, EQ_FUENTE_FUERZA, EQ_SEPARADOS, EQ_INVIERNO, EQ_INVIERNO_MAX, EQ_VIAJE_PARES, EQ_VIAJE_MAX_PARES, EQ_GRUPOS_IDS,
   eqEntradasSorteo, eqEmparejarCuartos, eqResolverCuartos, eqSePuedeCompletar,
   eqSimularFaseLigaNL, eqRankingProvisional, eqObtenerRankingProvisional,
-  eqSortearGrupos, eqObtenerSorteo, eqCalendarioGrupo, eqStats, eqCriteriosCmp,
+  eqSortearGrupos, eqObtenerSorteo, eqCalendarioGrupo, eqCalendarioReal, EQ_CALENDARIO_REAL, EQ_SORTEO_REAL, eqStats, eqCriteriosCmp,
   eqContextoRestricciones, eqMotivoBloqueo,
   eqRepescaPool, eqSimularRepescaBracket,
   eqClasificacionGrupo, eqRankMismaPosicion, eqRankingGeneralClasificacion, eqPlazasAnfitrion,
@@ -6445,8 +6683,8 @@ function useEuro2028(nl) {
 
   // ---- Etapa 4: fase de grupos de clasificación ----
   const gruposCal = useMemo(
-    () => (sorteoListo ? sorteoResuelto.map((g) => ({ ...g, partidos: eqCalendarioGrupo(g.id, g.equipos.map((e) => e.nombre)) })) : null),
-    [sorteoResuelto, sorteoListo]
+    () => (sorteoListo ? sorteoResuelto.map((g) => ({ ...g, partidos: eqCalendarioReal(g.id, sorteo.find((x) => x.id === g.id)?.equipos ?? [], g.equipos) ?? eqCalendarioGrupo(g.id, g.equipos.map((e) => e.nombre)) })) : null),
+    [sorteoResuelto, sorteoListo, sorteo]
   );
   const [resClasif, setResClasif] = useState(EQ_RESULTADOS_REALES_PARCIALES);
   useEffect(() => { setResClasif(EQ_RESULTADOS_REALES_PARCIALES); }, [sorteoResuelto]);
@@ -6614,7 +6852,10 @@ function EQGrupoCard({ grupo, eq, colores }) {
   const tabla = eq.tablas.get(grupo.id);
   const quinto = eq.quintos.get(grupo.id);
   const inputStyle = { width: 34, background: colores.inputBg, border: `1px solid ${colores.inputBorder}`, borderRadius: 4, color: colores.acento, padding: "2px 3px", fontFamily: "'JetBrains Mono', monospace", fontSize: 12, textAlign: "center" };
-  const jornadas = Array.from({ length: Math.max(...grupo.partidos.map((m) => m.jornada)) }, (_, j) => grupo.partidos.filter((m) => m.jornada === j + 1));
+  const jornadas = [...new Set(grupo.partidos.map((m) => m.jornada))].sort((a, b) => a - b).map((n) => grupo.partidos.filter((m) => m.jornada === n));
+  const fmtFecha = (f) => `${f.slice(8)}/${f.slice(5, 7)}`;
+  const rangoFechas = (partidos) => { const f = partidos.map((m) => m.fecha).filter(Boolean).sort(); return f.length ? (f[0] === f[f.length - 1] ? fmtFecha(f[0]) : `${fmtFecha(f[0])}–${fmtFecha(f[f.length - 1])}`) : ""; };
+  const detalleCita = (m) => (m.fecha ? `${["dom", "lun", "mar", "mié", "jue", "vie", "sáb"][new Date(`${m.fecha}T12:00:00Z`).getUTCDay()]} ${fmtFecha(m.fecha)}/${m.fecha.slice(0, 4)} · ${m.hora} CET${m.hora.includes("/") ? " (la primera hora si juega Noruega, la segunda si no)" : ""}` : undefined);
   return (
     <div style={{ background: colores.tarjeta, border: `1px solid ${colores.borde}`, borderRadius: 12, padding: "16px clamp(8px, 3vw, 18px)", containerType: "inline-size" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
@@ -6627,14 +6868,14 @@ function EQGrupoCard({ grupo, eq, colores }) {
       {jornadas.map((partidos, j) => (
         <div key={j} style={{ marginBottom: 8 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: colores.textoSuave, fontSize: 10, letterSpacing: 1 }}>J{j + 1}</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: colores.textoSuave, fontSize: 10, letterSpacing: 1 }}>J{partidos[0].jornada}{rangoFechas(partidos) && ` · ${rangoFechas(partidos)}`}</span>
             <button onClick={() => eq.rellenarClasif(partidos)} style={{ background: "none", border: "none", color: colores.textoSuave, fontSize: 11, cursor: "pointer", padding: 0 }}>🎲</button>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {partidos.map((m) => {
               const r = eq.resClasif[m.clave];
               return (
-                <div key={m.clave} data-eq-fila style={{ display: "flex", alignItems: "center", gap: "clamp(3px, 1.2vw, 6px)" }}>
+                <div key={m.clave} data-eq-fila title={detalleCita(m)} style={{ display: "flex", alignItems: "center", gap: "clamp(3px, 1.2vw, 6px)" }}>
                   <span style={{ color: colores.texto, fontSize: "clamp(11px, 3.4vw, 12px)", flex: 1, textAlign: "right", minWidth: 0, overflowWrap: "break-word" }}><ConBandera nombre={m.local} /></span>
                   <input type="number" min="0" value={r?.gl ?? ""} onChange={(e) => eq.cambiarClasif(m.clave, "gl", e.target.value)} style={inputStyle} />
                   <span style={{ color: colores.textoSuave, fontSize: 11 }}>-</span>
