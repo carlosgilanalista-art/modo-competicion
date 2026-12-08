@@ -166,7 +166,12 @@ function validar(value) {
   return n;
 }
 function rnd5() { return Math.floor(Math.random() * 6); } // 0-5
-function generarResultadoAleatorio() {
+// `fuerza` (opcional): { a, b } con los nombres de las selecciones (a juega la ida en casa, b la vuelta).
+// Solo la pasan la clasificación EURO 2028 y la Nations League; sin ella, o si falta la fuerza de
+// alguna de las dos, el motor uniforme de siempre.
+function generarResultadoAleatorio(fuerza) {
+  const ponderado = fuerza ? eliminatoriaPonderada(fuerza.a, fuerza.b) : null;
+  if (ponderado) return ponderado;
   let r = { idaA: rnd5(), idaB: rnd5(), vueltaA: rnd5(), vueltaB: rnd5() };
   if (r.idaA + r.vueltaA === r.idaB + r.vueltaB) {
     r.etA = rnd5(); r.etB = rnd5();
@@ -2317,11 +2322,103 @@ function estadoPartidoUnico(r) {
   if (r.penA === undefined || r.penB === undefined || Number(r.penA) === Number(r.penB)) return { fase: "necesita_penaltis", empate: true, etTied: true };
   return { fase: "resuelto", ganador: Number(r.penA) > Number(r.penB) ? "A" : "B", empate: true, etTied: true };
 }
-function generarFinalAleatoria() {
+// `fuerza` (opcional): { a, b, neutral } con los nombres (a = local salvo sede neutral). Ver generarResultadoAleatorio.
+function generarFinalAleatoria(fuerza) {
+  const ponderado = fuerza ? partidoUnicoPonderado(fuerza.a, fuerza.b, !!fuerza.neutral) : null;
+  if (ponderado) return ponderado;
   const r = { gA: rnd5(), gB: rnd5() };
   if (r.gA === r.gB) {
     r.etA = Math.floor(Math.random() * 2); r.etB = Math.floor(Math.random() * 2);
     if (r.etA === r.etB) { r.penA = rnd5(); r.penB = r.penA === 5 ? r.penA - 1 : r.penA + 1; }
+  }
+  return r;
+}
+
+// ============================================================
+// PONDERACIÓN POR FUERZA — solo clasificación EURO 2028 y Nations League
+// (docs/borradores/diseno-ponderacion-motor.md, con los cambios aprobados por Carlos el 08/12/2026)
+// Goles de Poisson independientes: λ_local = μ·exp(η/2 + β·d/2), λ_visitante = μ·exp(−η/2 − β·d/2),
+// con d = (posición del visitante − posición del local) / escala, recortado a ±dMax, en el ranking
+// provisional NL 2026/27 (fijo, calculado con los resultados reales). Cada marcador se trunca en nMax
+// y se renormaliza. Sede neutral: η = 0. Prórroga: λ × factorProrroga (30 de 90 minutos), en la sede
+// de la vuelta. Penaltis: mismo formato de marcador, ganador al 50 %.
+// Las demás competiciones siguen con el motor uniforme (rnd5).
+// ============================================================
+const POND_CFG = { mu: 1.3, beta: 0.8, eta: 0.2, escala: 20, dMax: 3, nMax: 11, factorProrroga: 1 / 3 };
+let rankingNLRealCache = null;
+// Posición (1-54) de cada selección en el ranking provisional NL 2026/27 calculado con NL_RESULTADOS_REAL.
+// Fijo: no cambia aunque se editen resultados en el simulador. Map vacío si la fase de liga real no está completa.
+function rankingNLProvisionalReal() {
+  if (rankingNLRealCache) return rankingNLRealCache;
+  const grupos = [];
+  for (const liga of ["A", "B", "C", "D"]) {
+    for (const [gid, nombres] of Object.entries(NL_GRUPOS[liga])) {
+      grupos.push({ liga, id: gid, equipos: nombres.map((nombre) => ({ nombre, rank: NL_RANK.get(nombre) })), partidos: nlFixturesGrupo(gid) });
+    }
+  }
+  const completa = grupos.every((g) => g.partidos.every((m) => NL_RESULTADOS_REAL[m.clave]));
+  rankingNLRealCache = completa
+    ? new Map(eqRankingProvisional(grupos, new Map(grupos.map((g) => [g.id, clasificacionGrupoNL(g.equipos, g.partidos, NL_RESULTADOS_REAL)]))).map((e, i) => [e.nombre, i + 1]))
+    : new Map();
+  return rankingNLRealCache;
+}
+function poissonTruncada(lambda, nMax = POND_CFG.nMax) {
+  const p = []; let v = Math.exp(-lambda), suma = 0;
+  for (let k = 0; k <= nMax; k++) { if (k > 0) v *= lambda / k; p.push(v); suma += v; }
+  return p.map((x) => x / suma);
+}
+function muestraPoisson(lambda) {
+  const p = poissonTruncada(lambda);
+  let u = Math.random();
+  for (let k = 0; k < p.length; k++) { u -= p[k]; if (u < 0) return k; }
+  return p.length - 1;
+}
+// λ de local y visitante por nombre; null si falta la posición de alguno (→ motor uniforme).
+function lambdasPartido(local, visitante, neutral = false, cfg = POND_CFG) {
+  const rk = rankingNLProvisionalReal();
+  const pl = rk.get(local), pv = rk.get(visitante);
+  if (!pl || !pv) return null;
+  const d = Math.max(-cfg.dMax, Math.min(cfg.dMax, (pv - pl) / cfg.escala));
+  const eta = neutral ? 0 : cfg.eta;
+  return { d, local: cfg.mu * Math.exp(eta / 2 + (cfg.beta * d) / 2), visitante: cfg.mu * Math.exp(-eta / 2 - (cfg.beta * d) / 2) };
+}
+// Probabilidades exactas (victoria local, empate, derrota local) y goles esperados del modelo truncado.
+function probabilidadesPartido(local, visitante, neutral = false, cfg = POND_CFG) {
+  const l = lambdasPartido(local, visitante, neutral, cfg);
+  if (!l) return null;
+  const a = poissonTruncada(l.local, cfg.nMax), b = poissonTruncada(l.visitante, cfg.nMax);
+  let victoria = 0, empate = 0, derrota = 0, goles = 0;
+  a.forEach((pa, i) => b.forEach((pb, j) => { const q = pa * pb; if (i > j) victoria += q; else if (i === j) empate += q; else derrota += q; goles += q * (i + j); }));
+  return { ...l, victoria, empate, derrota, goles };
+}
+// Partido de liga o de grupo: { gl, gv }. Si falta la fuerza, el motor uniforme.
+function golesPartido(local, visitante) {
+  const l = lambdasPartido(local, visitante);
+  return l ? { gl: muestraPoisson(l.local), gv: muestraPoisson(l.visitante) } : { gl: rnd5(), gv: rnd5() };
+}
+function penaltisAlAzar() {
+  const n = rnd5(), otro = n === 5 ? 4 : n + 1;
+  return Math.random() < 0.5 ? { penA: Math.max(n, otro), penB: Math.min(n, otro) } : { penA: Math.min(n, otro), penB: Math.max(n, otro) };
+}
+// Eliminatoria a ida y vuelta: a juega la ida en casa, b la vuelta (y la prórroga) en casa.
+function eliminatoriaPonderada(a, b) {
+  const ida = lambdasPartido(a, b), vuelta = lambdasPartido(b, a);
+  if (!ida || !vuelta) return null;
+  const r = { idaA: muestraPoisson(ida.local), idaB: muestraPoisson(ida.visitante), vueltaB: muestraPoisson(vuelta.local), vueltaA: muestraPoisson(vuelta.visitante) };
+  if (r.idaA + r.vueltaA === r.idaB + r.vueltaB) {
+    r.etB = muestraPoisson(vuelta.local * POND_CFG.factorProrroga); r.etA = muestraPoisson(vuelta.visitante * POND_CFG.factorProrroga);
+    if (r.etA === r.etB) Object.assign(r, penaltisAlAzar());
+  }
+  return r;
+}
+// Partido único (repesca: a en casa; Final a Cuatro: sede neutral).
+function partidoUnicoPonderado(a, b, neutral) {
+  const l = lambdasPartido(a, b, neutral);
+  if (!l) return null;
+  const r = { gA: muestraPoisson(l.local), gB: muestraPoisson(l.visitante) };
+  if (r.gA === r.gB) {
+    r.etA = muestraPoisson(l.local * POND_CFG.factorProrroga); r.etB = muestraPoisson(l.visitante * POND_CFG.factorProrroga);
+    if (r.etA === r.etB) Object.assign(r, penaltisAlAzar());
   }
   return r;
 }
@@ -4867,7 +4964,7 @@ function useNationsLeague() {
   };
   const rellenarPartidos = (partidos) => setRes((p) => {
     const n = { ...p };
-    partidos.filter((m) => !oNL.tieneBaseReal(m.clave)).forEach((m) => { n[m.clave] = { gl: rnd5(), gv: rnd5() }; });
+    partidos.filter((m) => !oNL.tieneBaseReal(m.clave)).forEach((m) => { n[m.clave] = golesPartido(m.local, m.visitante); });
     return n;
   });
   const rellenarGrupo = (g) => rellenarPartidos(g.partidos);
@@ -4962,7 +5059,7 @@ function useNationsLeague() {
   const cambiarAB = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResAB((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); };
   const reiniciarAB = (id) => setResAB((p) => { const n = { ...p }; delete n[id]; return n; });
   const tiesAB = useMemo(() => (sorteoAB && !sorteoAB.error ? sorteoAB.cruces.map((c) => nlTiePlayoff(c.cabeza, c.rival)) : null), [sorteoAB]);
-  const rellenarAB = () => { if (!tiesAB) return; const n = {}; tiesAB.forEach((t) => { n[t.id] = generarResultadoAleatorio(); }); setResAB(n); };
+  const rellenarAB = () => { if (!tiesAB) return; const n = {}; tiesAB.forEach((t) => { n[t.id] = generarResultadoAleatorio({ a: t.a.nombre, b: t.b.nombre }); }); setResAB(n); };
 
   // ---- Play-off B/C ----
   const crucesBCReal = useMemo(() => nlCrucesPORealDe(NL_PO_SORTEO_REAL.BC, playoffPools.BC), [playoffPools]);
@@ -4978,7 +5075,7 @@ function useNationsLeague() {
   const cambiarBC = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResBC((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); };
   const reiniciarBC = (id) => setResBC((p) => { const n = { ...p }; delete n[id]; return n; });
   const tiesBC = useMemo(() => (sorteoBC && !sorteoBC.error ? sorteoBC.cruces.map((c) => nlTiePlayoff(c.cabeza, c.rival)) : null), [sorteoBC]);
-  const rellenarBC = () => { if (!tiesBC) return; const n = {}; tiesBC.forEach((t) => { n[t.id] = generarResultadoAleatorio(); }); setResBC(n); };
+  const rellenarBC = () => { if (!tiesBC) return; const n = {}; tiesBC.forEach((t) => { n[t.id] = generarResultadoAleatorio({ a: t.a.nombre, b: t.b.nombre }); }); setResBC(n); };
 
   // ---- Cuartos, semifinales, 3er puesto y final de la Final a Cuatro (Liga A) ----
   const crucesQFReal = useMemo(() => nlCrucesQFReal(finalFourPool), [finalFourPool]);
@@ -5013,7 +5110,7 @@ function useNationsLeague() {
     setResSF({}); setRes3P({}); setResFinal({});
   };
   const tiesQF = useMemo(() => (sorteoQF && !sorteoQF.error ? sorteoQF.cruces.map((c) => nlTieCuartos(c.cabeza, c.rival)) : null), [sorteoQF]);
-  const rellenarQF = () => { if (!tiesQF) return; const n = {}; tiesQF.forEach((t) => { n[t.id] = generarResultadoAleatorio(); }); setResQF(n); setEleccionQF({}); };
+  const rellenarQF = () => { if (!tiesQF) return; const n = {}; tiesQF.forEach((t) => { n[t.id] = generarResultadoAleatorio({ a: t.a.nombre, b: t.b.nombre }); }); setResQF(n); setEleccionQF({}); };
   // Ganador de cada cruce: el del marcador si está resuelto; si no, el elegido; si no, null.
   const ganadoresQF = useMemo(() => {
     if (!tiesQF) return null;
@@ -5039,7 +5136,7 @@ function useNationsLeague() {
   }, [qfCompleta, tiesQF, ganadoresQF]);
   const cambiarSF = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResSF((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); };
   const reiniciarSF = (id) => setResSF((p) => { const n = { ...p }; delete n[id]; return n; });
-  const rellenarSF = () => { if (!semis) return; const n = {}; semis.forEach((t) => { n[t.id] = generarFinalAleatoria(); }); setResSF(n); };
+  const rellenarSF = () => { if (!semis) return; const n = {}; semis.forEach((t) => { n[t.id] = generarFinalAleatoria({ a: t.a.nombre, b: t.b.nombre, neutral: true }); }); setResSF(n); };
   const sfCompleta = !!(semis && semis.every((t) => estadoPartidoUnico(resSF[t.id]).fase === "resuelto"));
   const finalistas = useMemo(() => {
     if (!sfCompleta) return null;
@@ -5055,8 +5152,8 @@ function useNationsLeague() {
   const reiniciar3P = (id) => setRes3P((p) => { const n = { ...p }; delete n[id]; return n; });
   const cambiarFinal = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResFinal((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); };
   const reiniciarFinal = (id) => setResFinal((p) => { const n = { ...p }; delete n[id]; return n; });
-  const rellenar3P = () => { if (!sfCompleta) return; setRes3P({ "3P": generarFinalAleatoria() }); };
-  const rellenarFinalPartido = () => { if (!finalistas) return; setResFinal({ FINAL: generarFinalAleatoria() }); };
+  const rellenar3P = () => { if (!sfCompleta) return; setRes3P({ "3P": generarFinalAleatoria({ a: terceristas.a.nombre, b: terceristas.b.nombre, neutral: true }) }); };
+  const rellenarFinalPartido = () => { if (!finalistas) return; setResFinal({ FINAL: generarFinalAleatoria({ a: finalistas.a.nombre, b: finalistas.b.nombre, neutral: true }) }); };
   const campeon = useMemo(() => {
     if (!finalistas) return null;
     const est = estadoPartidoUnico(resFinal["FINAL"]);
@@ -5690,6 +5787,7 @@ function SimuladorNationsLeaguePage({ nl }) {
           <NationsLeagueView nl={nl} />
           <footer style={{ borderTop: `1px solid ${c.borde}`, paddingTop: 16, marginTop: 28, color: "#5A6678", fontSize: 11, lineHeight: 1.6 }}>
             <div>Modo Competición · Grupos del sorteo oficial de la UEFA (feb-2026); bombos según la clasificación general de la Nations League 2024/25.</div>
+            <div>Los resultados simulados se ponderan por la fuerza de cada selección (puesto en el ranking provisional 2026/27), con ventaja de jugar en casa salvo en la Final a Cuatro, en sede neutral. Los resultados reales no se modifican.</div>
           </footer>
         </div>
       </div>
@@ -5807,10 +5905,10 @@ const EQ_VIAJE_MAX_PARES = 1;
 
 // Fuente de la "fuerza" de cada selección: por defecto, la posición en el
 // ranking provisional de la Nations League (única métrica intrínseca a esta
-// competición). Documentada y sustituible, pero NO sesga el resultado del
-// partido — el motor sigue siendo el mismo aleatorio uniforme que el resto de
-// simuladores del repo (decisión explícita de la Fase 1); se usa solo para
-// desempates, bombos y siembra de repesca, igual que "coef" en clubes.
+// competición). Se usa para desempates, bombos y siembra de repesca, y desde el
+// 08/12/2026 también pondera los goles (POND_CFG, con el ranking provisional
+// 2026/27 calculado con los resultados reales; decisión de Carlos que sustituye
+// a la de la Fase 1 de no sesgar el resultado).
 const EQ_FUENTE_FUERZA = "rankingProvisionalNL";
 
 // ---- NO CONFIRMADO — puntos de entrada por datos reales (null = sin dato aún) ----
@@ -6127,10 +6225,9 @@ const EQ_RESULTADOS_REALES_PARCIALES = {}; // { [clavePartido]: { gl, gv } } —
 // LÓGICA — CLASIFICACIÓN EURO 2028, motor por etapas (funciones puras)
 // Nada aquí depende de React: cada función es entrada→salida, para que una
 // etapa simulada se pueda sustituir por un archivo de datos real sin tocar
-// las demás (ver Fase 1). El motor de partido es el mismo aleatorio uniforme
-// (rnd5) que el resto del repo — decisión explícita de la Fase 1: el ranking
-// NL se usa como "fuerza" solo para desempates, bombos y siembra, nunca para
-// sesgar el resultado de un partido.
+// las demás (ver Fase 1). El motor de partido está ponderado por fuerza
+// (golesPartido / POND_CFG, desde el 08/12/2026): la posición en el ranking
+// provisional NL 2026/27 real. El resto del repo sigue con el motor uniforme.
 // ============================================================
 
 // ---- Etapa 1: fase de liga de la Nations League 2026/27 ----
@@ -6145,7 +6242,7 @@ function eqSimularFaseLigaNL() {
     for (const [gid, nombres] of Object.entries(NL_GRUPOS[liga])) {
       const equipos = nombres.map((nombre) => ({ nombre, rank: NL_RANK.get(nombre) }));
       const partidos = nlFixturesGrupo(gid);
-      partidos.forEach((m) => { resultados[m.clave] = { gl: rnd5(), gv: rnd5() }; });
+      partidos.forEach((m) => { resultados[m.clave] = golesPartido(m.local, m.visitante); });
       grupos.push({ liga, id: gid, equipos, partidos });
     }
   }
@@ -6493,11 +6590,11 @@ function eqSimularRepescaBracket(pool, cfgEscenario, cfgSiembra = EQ_SIEMBRA_REP
     const [b1, b4] = cfgSiembra.cruces[0], [b2, b3] = cfgSiembra.cruces[1];
     const campeones = [];
     for (let i = 0; i < sendas; i++) {
-      const resSFA = generarFinalAleatoria();
+      const resSFA = generarFinalAleatoria({ a: bombos[b1][i], b: bombos[b4][i] });
       const ganA = estadoPartidoUnico(resSFA).ganador === "A" ? bombos[b1][i] : bombos[b4][i];
-      const resSFB = generarFinalAleatoria();
+      const resSFB = generarFinalAleatoria({ a: bombos[b2][i], b: bombos[b3][i] });
       const ganB = estadoPartidoUnico(resSFB).ganador === "A" ? bombos[b2][i] : bombos[b3][i];
-      const resFinal = generarFinalAleatoria(); // el ganador del cruce del Bombo1 (ganA) juega la final en casa → lado A
+      const resFinal = generarFinalAleatoria({ a: ganA, b: ganB }); // el ganador del cruce del Bombo1 (ganA) juega la final en casa → lado A
       const campeon = estadoPartidoUnico(resFinal).ganador === "A" ? ganA : ganB;
       campeones.push(campeon);
     }
@@ -6508,7 +6605,7 @@ function eqSimularRepescaBracket(pool, cfgEscenario, cfgSiembra = EQ_SIEMBRA_REP
   const mitad = pool.length / 2;
   const segundos = pool.slice(0, mitad), nl = pool.slice(mitad);
   return segundos.map((seg, i) => {
-    const est = estadoEliminatoria(generarResultadoAleatorio());
+    const est = estadoEliminatoria(generarResultadoAleatorio({ a: nl[i], b: seg }));
     return est.ganador === "A" ? nl[i] : seg;
   });
 }
@@ -6533,12 +6630,13 @@ function eqSimularPipelineCompleto() {
   // Los cuartos de la Liga A se juegan en marzo de 2027, antes de la fase de grupos: los marcadores
   // "Ganador/Derrotado QFn" se sustituyen por la selección real (aquí, ganador al azar).
   const resultadosCuartos = {};
-  cuartos.forEach((c) => { const gan = Math.random() < 0.5 ? c.a : c.b; resultadosCuartos[c.id] = { ganador: gan, derrotado: gan === c.a ? c.b : c.a }; });
+  // Cuartos ponderados: c.b (rival, segundo de grupo) juega la ida en casa y c.a (cabeza de serie) la vuelta.
+  cuartos.forEach((c) => { const gan = estadoEliminatoria(generarResultadoAleatorio({ a: c.b, b: c.a })).ganador === "A" ? c.b : c.a; resultadosCuartos[c.id] = { ganador: gan, derrotado: gan === c.a ? c.b : c.a }; });
   const sorteo = origenSorteo === "simulado" ? eqResolverCuartos(sorteoConMarcadores, resultadosCuartos, rankingProvisional) : sorteoConMarcadores;
 
   const gruposCal = sorteo.map((g) => ({ ...g, partidos: eqCalendarioGrupo(g.id, g.equipos.map((e) => e.nombre)) }));
   const resultados = { ...EQ_RESULTADOS_REALES_PARCIALES };
-  gruposCal.forEach((g) => g.partidos.forEach((m) => { if (!resultados[m.clave]) resultados[m.clave] = { gl: rnd5(), gv: rnd5() }; }));
+  gruposCal.forEach((g) => g.partidos.forEach((m) => { if (!resultados[m.clave]) resultados[m.clave] = golesPartido(m.local, m.visitante); }));
 
   const tablas = new Map(gruposCal.map((g) => [g.id, eqClasificacionGrupo(g.id, g.equipos.map((e) => e.nombre), g.partidos, resultados, rankNL)]));
   const quintos = new Map(gruposCal.map((g) => [g.id, tablas.get(g.id).length === 5 ? tablas.get(g.id)[4].nombre : null]));
@@ -6575,6 +6673,7 @@ function eqSimularPipelineCompleto() {
 // app (el export default de App sigue siendo el único punto de entrada de la SPA).
 export {
   rnd5, shuffleCopy, NL_GRUPOS, NL_RANK, nlFixturesGrupo, clasificacionGrupoNL, nlRankMismaPosicion,
+  POND_CFG, rankingNLProvisionalReal, poissonTruncada, lambdasPartido, probabilidadesPartido, golesPartido, eliminatoriaPonderada, partidoUnicoPonderado,
   estadoEliminatoria, estadoPartidoUnico, generarResultadoAleatorio, generarFinalAleatoria,
   EQ_ANFITRIONES, EQ_CLASIFICADOS_DIRECTOS_CFG, EQ_PLAZAS_ANFITRION, EQ_CRITERIOS_DESEMPATE,
   EQ_REPESCA_CFG, EQ_ORDEN_ENTRADA_NL, EQ_SIEMBRA_REPESCA_CFG, EQ_TAMANOS_GRUPO, EQ_BOMBOS_CFG,
@@ -6690,7 +6789,7 @@ function useEuro2028(nl) {
   }, [firmaPorCuarto]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambiarClasif = (clave, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResClasif((p) => ({ ...p, [clave]: { ...p[clave], [campo]: v } })); };
   const reiniciarPartidoClasif = (clave) => setResClasif((p) => { const n = { ...p }; delete n[clave]; return n; });
-  const rellenarClasif = (partidos) => setResClasif((p) => { const n = { ...p }; partidos.forEach((m) => { if (!n[m.clave]) n[m.clave] = { gl: rnd5(), gv: rnd5() }; }); return n; });
+  const rellenarClasif = (partidos) => setResClasif((p) => { const n = { ...p }; partidos.forEach((m) => { if (!n[m.clave]) n[m.clave] = golesPartido(m.local, m.visitante); }); return n; });
   const rellenarTodoClasif = () => { if (gruposCal) rellenarClasif(gruposCal.flatMap((g) => g.partidos)); };
 
   const tablas = useMemo(
@@ -7133,9 +7232,9 @@ function SimuladorEuro2028Page({ eq }) {
         <EQEtapaFinal eq={eq} colores={c} />
 
         <footer style={{ borderTop: `1px solid ${c.borde}`, paddingTop: 16, marginTop: 16, color: c.textoSuave, fontSize: 11, lineHeight: 1.6 }}>
-          Modo Competición · Reglamento UEFA de clasificación para la EURO 2026-28 (publicado 1/6/2026). El motor de
-          partido es el mismo aleatorio uniforme que el resto de simuladores del sitio; el ranking de la Nations League
-          se usa solo para desempates, bombos y siembra de la repesca, nunca para sesgar un resultado.
+          Modo Competición · Reglamento UEFA de clasificación para la EURO 2026-28 (publicado 1/6/2026). Los resultados
+          simulados se ponderan por la fuerza de cada selección, medida por su puesto en el ranking provisional de la
+          Nations League 2026/27, con ventaja de jugar en casa; los resultados reales no se modifican.
         </footer>
       </div>
     </div>
@@ -7262,8 +7361,8 @@ function SimuladorAFCPage({ afc, region, setRegion }) {
 
         <footer style={{ borderTop: `1px solid ${c.borde}`, paddingTop: 16, marginTop: 16, color: c.textoSuave, fontSize: 11, lineHeight: 1.6 }}>
           Modo Competición · Formato de la AFC Champions League Elite 2026/27 según la documentación oficial de la AFC,
-          contrastado con el sorteo real del 18/08/2026. El motor de partido es el mismo aleatorio uniforme que el
-          resto de simuladores del sitio. Fase de liga únicamente — octavos de final y fase final llegarán más
+          contrastado con el sorteo real del 18/08/2026. El motor de partido es aleatorio uniforme, sin ponderar por la
+          fuerza de los equipos. Fase de liga únicamente — octavos de final y fase final llegarán más
           adelante, si hay margen antes del inicio de la competición.
         </footer>
       </div>
@@ -7504,7 +7603,7 @@ function SimuladorCopaIntercontinentalPage() {
           </div>
         )}
         <footer style={{ borderTop: `1px solid ${c.borde}`, paddingTop: 16, marginTop: 16, color: c.textoSuave, fontSize: 11, lineHeight: 1.6 }}>
-          Modo Competición · El motor de partido es el mismo aleatorio uniforme que el resto de simuladores del sitio.
+          Modo Competición · El motor de partido es aleatorio uniforme, sin ponderar por la fuerza de los equipos.
           {REGLA_DESEMPATE.verificada
             ? `Empate a 90': prórroga de 2×15' y penaltis. Fuente: ${REGLA_DESEMPATE.fuente}.`
             : `Regla de empate (prórroga y penaltis) sin verificar contra el reglamento FIFA; fuente: ${REGLA_DESEMPATE.fuente}.`}
@@ -8261,7 +8360,7 @@ function SimuladorCopaDelReyPage() {
         {["R3", "R4", "R5", "SF", "F"].map((k) => <RondaReyBloque key={k} k={k} t3={rey.t3} c={c} btn={btn} seccion={seccion} />)}
 
         <footer style={{ borderTop: `1px solid ${c.borde}`, paddingTop: 16, marginTop: 16, color: c.textoSuave, fontSize: 11, lineHeight: 1.6 }}>
-          Modo Competición · Motor de partido aleatorio uniforme, el mismo que el resto de simuladores del sitio. Dieciseisavos, octavos, cuartos, semifinales y final son una simulación: la RFEF aún no ha celebrado esos sorteos.
+          Modo Competición · Motor de partido aleatorio uniforme, sin ponderar por la fuerza de los equipos. Dieciseisavos, octavos, cuartos, semifinales y final son una simulación: la RFEF aún no ha celebrado esos sorteos.
         </footer>
       </div>
     </div>
