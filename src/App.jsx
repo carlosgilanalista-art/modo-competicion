@@ -6635,11 +6635,11 @@ function EQGrupoCard({ grupo, eq, colores }) {
               const r = eq.resClasif[m.clave];
               return (
                 <div key={m.clave} data-eq-fila style={{ display: "flex", alignItems: "center", gap: "clamp(3px, 1.2vw, 6px)" }}>
-                  <span style={{ color: colores.texto, fontSize: "clamp(11px, 3.4vw, 12px)", flex: 1, textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}><ConBandera nombre={m.local} /></span>
+                  <span style={{ color: colores.texto, fontSize: "clamp(11px, 3.4vw, 12px)", flex: 1, textAlign: "right", minWidth: 0, overflowWrap: "break-word" }}><ConBandera nombre={m.local} /></span>
                   <input type="number" min="0" value={r?.gl ?? ""} onChange={(e) => eq.cambiarClasif(m.clave, "gl", e.target.value)} style={inputStyle} />
                   <span style={{ color: colores.textoSuave, fontSize: 11 }}>-</span>
                   <input type="number" min="0" value={r?.gv ?? ""} onChange={(e) => eq.cambiarClasif(m.clave, "gv", e.target.value)} style={inputStyle} />
-                  <span style={{ color: colores.texto, fontSize: "clamp(11px, 3.4vw, 12px)", flex: 1, minWidth: 0, overflowWrap: "anywhere" }}><ConBandera nombre={m.visitante} /></span>
+                  <span style={{ color: colores.texto, fontSize: "clamp(11px, 3.4vw, 12px)", flex: 1, minWidth: 0, overflowWrap: "break-word" }}><ConBandera nombre={m.visitante} /></span>
                   {r && (r.gl !== undefined || r.gv !== undefined) && (
                     <button onClick={() => eq.reiniciarPartidoClasif(m.clave)} title="Reiniciar resultado"
                       style={{ background: "none", border: "none", color: colores.textoSuave, fontSize: 11, cursor: "pointer" }}>↺</button>
@@ -6817,11 +6817,12 @@ function EQEtapa4Grupos({ eq, colores }) {
   if (!eq.gruposCal) return null;
   return (
     <div style={{ marginBottom: 16 }}>
+      <style>{"@media (max-width: 420px) { [data-eq-fila] img { display: none; } [data-eq-fila] input { width: 28px !important; } }"}</style>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
         <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 18 }}>Etapa 4 · Fase de grupos de clasificación</span>
         <BotonAleatorio onClick={eq.rellenarTodoClasif} label="Simular todos los grupos" colores={colores} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(450px, 100%), 1fr))", gap: 14 }}>
         {eq.gruposCal.map((g) => <EQGrupoCard key={g.id} grupo={g} eq={eq} colores={colores} />)}
       </div>
     </div>
@@ -6968,7 +6969,7 @@ function EmbedPage({ hash, eq }) {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: colores.fondo, fontFamily: "'Inter', sans-serif" }}>
-      <style>{"body { margin: 0; } @media (max-width: 420px) { main { --eq-etiqueta: normal; } [data-eq-fila] img { display: none; } [data-eq-fila] input { width: 28px !important; } }"}</style>
+      <style>{"body { margin: 0; } @media (max-width: 420px) { main { --eq-etiqueta: normal; } }"}</style>
       <div data-embed="banda" style={{ background: `#${marca.c2}`, padding: "8px 12px", display: "flex", justifyContent: "center" }}>
         <img src={marca.logo} alt={marca.nombre} style={{ height: 40, maxWidth: "100%", objectFit: "contain" }} />
       </div>
