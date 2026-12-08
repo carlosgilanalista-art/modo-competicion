@@ -6616,7 +6616,7 @@ function EQGrupoCard({ grupo, eq, colores }) {
   const inputStyle = { width: 34, background: colores.inputBg, border: `1px solid ${colores.inputBorder}`, borderRadius: 4, color: colores.acento, padding: "2px 3px", fontFamily: "'JetBrains Mono', monospace", fontSize: 12, textAlign: "center" };
   const jornadas = Array.from({ length: Math.max(...grupo.partidos.map((m) => m.jornada)) }, (_, j) => grupo.partidos.filter((m) => m.jornada === j + 1));
   return (
-    <div style={{ background: colores.tarjeta, border: `1px solid ${colores.borde}`, borderRadius: 12, padding: "16px clamp(8px, 3vw, 18px)" }}>
+    <div style={{ background: colores.tarjeta, border: `1px solid ${colores.borde}`, borderRadius: 12, padding: "16px clamp(8px, 3vw, 18px)", containerType: "inline-size" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 18 }}>
           Grupo {grupo.id} <span style={{ color: colores.textoSuave, fontSize: 12, fontFamily: "'JetBrains Mono', monospace" }}>({grupo.tamano})</span>
@@ -6817,7 +6817,7 @@ function EQEtapa4Grupos({ eq, colores }) {
   if (!eq.gruposCal) return null;
   return (
     <div style={{ marginBottom: 16 }}>
-      <style>{"@media (max-width: 420px) { [data-eq-fila] img { display: none; } [data-eq-fila] input { width: 28px !important; } }"}</style>
+      <style>{"@container (max-width: 445px) { [data-eq-fila] { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 6px; row-gap: 3px; padding: 4px 0; border-bottom: 1px solid #ffffff14; } [data-eq-fila] > span { text-align: left !important; flex: none !important; } [data-eq-fila] > :nth-child(1) { grid-area: 1 / 1; } [data-eq-fila] > :nth-child(2) { grid-area: 1 / 2; } [data-eq-fila] > :nth-child(3) { display: none; } [data-eq-fila] > :nth-child(4) { grid-area: 2 / 2; } [data-eq-fila] > :nth-child(5) { grid-area: 2 / 1; } [data-eq-fila] > :nth-child(6) { grid-area: 1 / 3 / 3 / 4; } }"}</style>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
         <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 18 }}>Etapa 4 · Fase de grupos de clasificación</span>
         <BotonAleatorio onClick={eq.rellenarTodoClasif} label="Simular todos los grupos" colores={colores} />
