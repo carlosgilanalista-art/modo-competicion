@@ -2557,7 +2557,36 @@ function useFaseLiga(poolLiga, cfg, sorteoReal, resultadosReales) {
       return n;
     });
   };
+  // Toda la fase de liga (todas las jornadas): vuelve a simular todo lo que no es un resultado real.
+  const simularFase = () => {
+    if (!sorteoLiga || sorteoLiga.error) return;
+    setResLiga((p) => {
+      const n = { ...p };
+      sorteoLiga.partidos.filter((m) => !oLiga.tieneBaseReal(m.clave)).forEach((m) => { n[m.clave] = { gl: rnd5(), gv: rnd5() }; });
+      return n;
+    });
+    setSorteoKO(null);
+  };
+  // Restaurar la fase de liga: sorteo y resultados reales (sin sorteo real, sin sortear) y sin eliminatorias.
+  const restaurarFase = () => {
+    if (sorteoReal) restaurarSorteoReal();
+    else { setSorteoLiga(null); setResLiga({}); setSorteoKO(null); oLiga.reiniciar(); }
+    setResKO({});
+  };
+  // Todas las eliminatorias de una vez, ronda a ronda sobre el cuadro ya sorteado.
+  const simularKO = () => {
+    if (!sorteoKO || !posiciones) return;
+    const r = {};
+    ["po", "octavos", "cuartos", "semis", "final"].forEach((ronda) => {
+      const c = resolverCuadro(sorteoKO, r, posiciones);
+      (ronda === "final" ? [c.final] : c[ronda]).filter((t) => t.a && t.b).forEach((t) => { r[t.id] = t.id === "FINAL" ? generarFinalAleatoria() : generarResultadoAleatorio(); });
+    });
+    setResKO(r);
+  };
+  // Restaurar las eliminatorias: aún no se han sorteado en la realidad, así que vuelven a estar sin sortear.
+  const restaurarKO = () => { setSorteoKO(null); setResKO({}); };
   return {
+    simularFase, restaurarFase, simularKO, restaurarKO,
     sorteoLiga, resLiga, sorteoKO, sortear, cambiarResultado, reiniciarPartido, simularJornada, intercambiar, clasificacion, clasificacionHasta, completa, jugados, sortearKO, resKO, cambiarKO, reiniciarKO, posiciones, cuadro, simularRondaKO, restaurarSorteoReal: sorteoReal ? restaurarSorteoReal : undefined, esSorteoReal,
     origenLiga: oLiga.origen, bloqueadoPartido: oLiga.esBloqueado, desbloquearPartido: oLiga.desbloquear, restaurarPartido: resultadosReales ? restaurarPartido : undefined,
   };
@@ -2592,7 +2621,15 @@ const AFC_SORTEO_REAL_ESTE = sorteoRealFaseLigaAFC(AFC_ESTE, FL_CFG_AFC);
 function useAFCChampionsElite() {
   const oeste = useFaseLiga(AFC_POOL_OESTE, FL_CFG_AFC, AFC_SORTEO_REAL_OESTE);
   const este = useFaseLiga(AFC_POOL_ESTE, FL_CFG_AFC, AFC_SORTEO_REAL_ESTE);
-  return { oeste, este };
+  // Toda la competición = las fases de liga de las dos regiones (las eliminatorias aún no están en el simulador).
+  const restaurarCompeticion = () => { oeste.restaurarFase(); este.restaurarFase(); };
+  const iniciarCadena = useSimularEnCadena(() => {
+    const pendiente = [oeste, este].find((l) => l.sorteoLiga && !l.sorteoLiga.error && !l.completa);
+    if (!pendiente) return false;
+    pendiente.simularFase();
+    return true;
+  });
+  return { oeste, este, restaurarCompeticion, simularCompeticion: () => { restaurarCompeticion(); iniciarCadena(); } };
 }
 
 // ============================================================
@@ -2646,6 +2683,57 @@ function useOrigenResultados() {
   const esBloqueado = (id) => origen[id] === "real" && !desbloqueados.has(id);
   const tieneBaseReal = (id) => origen[id] === "real" || origen[id] === "real-incompleto";
   return { origen, marcarOrigen, marcarEditado, revisarCompletado, desbloquear, restaurar, restaurarTodos, reiniciar, invalidar, esBloqueado, tieneBaseReal };
+}
+
+// "Simular toda la competición": tras restaurarla, cada render (con el estado derivado ya recalculado) completa
+// la primera fase pendiente; `siguientePaso` hace una acción y devuelve true, o false cuando no queda nada que
+// simular. Si el efecto de otro hook deshace un paso, el siguiente render lo vuelve a hacer. Tope contra bucles.
+// Va al final de cada hook de competición, para que sus efectos corran después de los del resto del hook.
+function useSimularEnCadena(siguientePaso) {
+  const [tick, setTick] = useState(0); // 0 = parado
+  const pasos = useRef(0);
+  useEffect(() => {
+    if (!tick) return;
+    if (pasos.current++ >= 300 || !siguientePaso()) { setTick(0); return; }
+    setTick((t) => t + 1);
+  }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  return () => { pasos.current = 0; setTick(1); };
+}
+
+// Simular / restaurar toda una competición UEFA de clubes: rondas previas, sorteos, fase de liga y eliminatorias.
+// Restaurar deja solo lo real (resultados reales de cada ronda, sorteos reales y la fase de liga real). Simular
+// restaura y luego completa en cadena lo que falta; un sorteo sin sorteo real se simula, pero antes se espera un
+// render por si el efecto que carga el sorteo real lo pone.
+function useCompeticionClubes(h) {
+  const esperas = useRef({});
+  const esperar = (clave) => { if (esperas.current[clave]) return false; esperas.current[clave] = true; return true; };
+  const origenes = (real) => Object.fromEntries(Object.keys(real ?? {}).map((id) => [id, estadoOrigenReal(real[id])]));
+  const restaurarCompeticion = () => {
+    h.setResR1({ ...(h.realR1 ?? {}) }); h.oR1.reiniciar(); h.oR1.marcarOrigen(origenes(h.realR1));
+    h.setResR2({ ...(h.realR2 ?? {}) }); h.oR2.reiniciar(); h.oR2.marcarOrigen(origenes(h.realR2));
+    if (h.sorteoRealR3) h.restaurarSorteoR3(); else { h.setSorteoR3(null); h.setResR3({}); h.oR3.reiniciar(); }
+    if (h.sorteoRealPO) h.restaurarSorteoPO(); else { h.setSorteoPO(null); h.setResPO({}); h.oPO.reiniciar(); }
+    h.liga.restaurarFase();
+  };
+  const { liga } = h;
+  const iniciarCadena = useSimularEnCadena(() => {
+    if (!h.datosReales) return false;
+    if (!h.ronda1.every((t) => estadoEliminatoria(h.resR1[t.id]).fase === "resuelto")) { h.rellenarR1(); return true; }
+    if (!h.r2Completa) { h.rellenarR2(); return true; }
+    if (!h.sorteoR3) { if (!esperar("R3")) h.simularR3(); return true; }
+    if (h.sorteoR3.error) return false;
+    if (!h.r3Completa) { h.rellenarR3(); return true; }
+    if (!h.sorteoPO) { if (!esperar("PO")) h.simularPlayoff(); return true; }
+    if (h.sorteoPO.error) return false;
+    if (!h.clasificados) { h.rellenarPO(); return true; }
+    if (!liga.sorteoLiga) { if (!esperar("liga")) liga.sortear(); return true; }
+    if (liga.sorteoLiga.error) return false;
+    if (!liga.completa) { liga.simularFase(); return true; }
+    if (!liga.sorteoKO) { liga.sortearKO(); return true; }
+    if (!liga.cuadro?.campeon) { liga.simularKO(); return true; }
+    return false;
+  });
+  return { restaurarCompeticion, simularCompeticion: () => { esperas.current = {}; restaurarCompeticion(); iniciarCadena(); } };
 }
 
 function useChampions(datosReales) {
@@ -2904,7 +2992,14 @@ function useChampions(datosReales) {
   }, [clasificados]);
   const liga = useFaseLiga(poolLiga, FL_CFG_UCL, UCL_SORTEO_REAL, UCL_RESULTADOS_REAL);
 
+  const competicion = useCompeticionClubes({
+    datosReales, ronda1: CL_RONDA1, resR1, setResR1, realR1, oR1, setResR2, realR2, oR2, r2Completa, rellenarR1, rellenarR2,
+    sorteoR3, setSorteoR3, setResR3, oR3, sorteoRealR3, restaurarSorteoR3, simularR3, r3Completa, rellenarR3,
+    sorteoPO, setSorteoPO, setResPO, oPO, sorteoRealPO, restaurarSorteoPO, simularPlayoff, rellenarPO, clasificados, liga,
+  });
+
   return {
+    ...competicion,
     coefs, allTeams,
     resR1, changeR1, resetR1, resolverR1, realR1,
     origenR1: oR1.origen, bloqueadoR1: oR1.esBloqueado, desbloquearR1: oR1.desbloquear, restaurarR1, restaurarTodoR1, hayDivergenciaR1: divergentesR1.length > 0,
@@ -3193,7 +3288,14 @@ function useEuropa(cl, datosReales) {
   }, [clasificados, cl.perdedoresPO, cl.perdedoresR3]);
   const liga = useFaseLiga(poolLiga, FL_CFG_UEL, UEL_SORTEO_REAL, UEL_RESULTADOS_REAL);
 
+  const competicion = useCompeticionClubes({
+    datosReales, ronda1: EL_RONDA1, resR1, setResR1, realR1, oR1, setResR2, realR2, oR2, r2Completa, rellenarR1, rellenarR2,
+    sorteoR3, setSorteoR3, setResR3, oR3, sorteoRealR3, restaurarSorteoR3, simularR3, r3Completa, rellenarR3,
+    sorteoPO, setSorteoPO, setResPO, oPO, sorteoRealPO, restaurarSorteoPO, simularPlayoff, rellenarPO, clasificados, liga,
+  });
+
   return {
+    ...competicion,
     coefs, allTeams,
     resR1, changeR1, resetR1, resolverR1, realR1,
     origenR1: oR1.origen, bloqueadoR1: oR1.esBloqueado, desbloquearR1: oR1.desbloquear, restaurarR1, restaurarTodoR1, hayDivergenciaR1: divergentesR1.length > 0,
@@ -3532,7 +3634,14 @@ function useConference(cl, el, datosReales) {
   }, [clasificados, el.perdedoresPO]);
   const liga = useFaseLiga(poolLiga, FL_CFG_UECL, UECL_SORTEO_REAL, UECL_RESULTADOS_REAL);
 
+  const competicion = useCompeticionClubes({
+    datosReales, ronda1: CO_RONDA1, resR1, setResR1, realR1, oR1, setResR2, realR2, oR2, r2Completa, rellenarR1, rellenarR2,
+    sorteoR3, setSorteoR3, setResR3, oR3, sorteoRealR3, restaurarSorteoR3, simularR3, r3Completa, rellenarR3,
+    sorteoPO, setSorteoPO, setResPO, oPO, sorteoRealPO, restaurarSorteoPO, simularPlayoff, rellenarPO, clasificados, liga,
+  });
+
   return {
+    ...competicion,
     coefs, allTeams,
     resR1, changeR1, resetR1, resolverR1, realR1,
     origenR1: oR1.origen, bloqueadoR1: oR1.esBloqueado, desbloquearR1: oR1.desbloquear, restaurarR1, restaurarTodoR1, hayDivergenciaR1: divergentesR1.length > 0,
@@ -3730,6 +3839,7 @@ function CuadroFinal({ liga, colores }) {
         Eliminatorias a doble partido (el mejor clasificado de la fase liga juega la vuelta en casa) y final a
         partido único. El cuadro es fijo desde octavos: no hay más sorteos (Art. 19).
       </div>
+      <BarraSimularRestaurar que="todas las eliminatorias" onSimular={liga.simularKO} onRestaurar={liga.restaurarKO} colores={colores} style={{ marginTop: 10 }} />
       {seccion("PLAYOFF DE ELIMINATORIAS (9º-24º)", cuadro.po)}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {cuadro.po.map((t) => cruce(t, (x) => `Visita a ${x.destinoPos}º ${x.destino.nombre} en octavos`))}
@@ -3810,6 +3920,7 @@ function FaseLigaPanel({ pool, liga, cfg, colores, descripcion, permiteIntercamb
             ))}
           </div>
 
+          <BarraSimularRestaurar que="toda la fase de liga" onSimular={liga.simularFase} onRestaurar={liga.restaurarFase} colores={colores} style={{ marginBottom: 10 }} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
             {permiteIntercambio && (
               <button onClick={() => setEditando(!editando)}
@@ -3963,6 +4074,7 @@ function ChampionsView({ cl }) {
   const t = TEMA_CL;
   return (
     <div>
+      <BarraSimularRestaurar que="toda la competición" onSimular={cl.simularCompeticion} onRestaurar={cl.restaurarCompeticion} colores={t} style={{ marginBottom: 16 }} />
       <a href="#/resultados" style={{ display: "inline-block", color: t.acento, fontSize: 12, textDecoration: "none", marginBottom: 16 }}>
         📋 Ver tabla completa de resultados reales (incl. Ronda 3 y Play-off) →
       </a>
@@ -4089,6 +4201,7 @@ function EuropaView({ el, cl }) {
   const t = TEMA_EL;
   return (
     <div>
+      <BarraSimularRestaurar que="toda la competición" onSimular={el.simularCompeticion} onRestaurar={el.restaurarCompeticion} colores={t} style={{ marginBottom: 16 }} />
       <a href="#/resultados" style={{ display: "inline-block", color: t.acento, fontSize: 12, textDecoration: "none", marginBottom: 16 }}>
         📋 Ver tabla completa de resultados reales (incl. Ronda 3 y Play-off) →
       </a>
@@ -4222,6 +4335,7 @@ function ConferenceView({ co, cl, el }) {
   const t = TEMA_CO;
   return (
     <div>
+      <BarraSimularRestaurar que="toda la competición" onSimular={co.simularCompeticion} onRestaurar={co.restaurarCompeticion} colores={t} style={{ marginBottom: 16 }} />
       <a href="#/resultados" style={{ display: "inline-block", color: t.acento, fontSize: 12, textDecoration: "none", marginBottom: 16 }}>
         📋 Ver tabla completa de resultados reales (incl. Ronda 3 y Play-off) →
       </a>
@@ -5056,6 +5170,8 @@ function useNationsLeague() {
   const sortearAB = () => { setSorteoAB(nlSortearEmparejamiento(playoffPools.AB.alta, playoffPools.AB.baja, () => false)); setAbEsReal(false); setResAB({}); };
   const confirmarAB = (cruces) => { setSorteoAB({ cruces, bloqueo: false }); setAbEsReal(false); setResAB({}); };
   const restaurarABReal = () => { if (!crucesABReal) return; setSorteoAB({ cruces: crucesABReal, bloqueo: false }); setAbEsReal(true); setResAB({}); };
+  // Restaurar la fase: sorteo real (o sin sortear si el pool ya no es el real) y sin resultados (aún no se ha jugado).
+  const restaurarAB = () => { setSorteoAB(crucesABReal ? { cruces: crucesABReal, bloqueo: false } : null); setAbEsReal(!!crucesABReal); setResAB({}); };
   const cambiarAB = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResAB((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); };
   const reiniciarAB = (id) => setResAB((p) => { const n = { ...p }; delete n[id]; return n; });
   const tiesAB = useMemo(() => (sorteoAB && !sorteoAB.error ? sorteoAB.cruces.map((c) => nlTiePlayoff(c.cabeza, c.rival)) : null), [sorteoAB]);
@@ -5072,6 +5188,7 @@ function useNationsLeague() {
   const sortearBC = () => { setSorteoBC(nlSortearEmparejamiento(playoffPools.BC.alta, playoffPools.BC.baja, () => false)); setBcEsReal(false); setResBC({}); };
   const confirmarBC = (cruces) => { setSorteoBC({ cruces, bloqueo: false }); setBcEsReal(false); setResBC({}); };
   const restaurarBCReal = () => { if (!crucesBCReal) return; setSorteoBC({ cruces: crucesBCReal, bloqueo: false }); setBcEsReal(true); setResBC({}); };
+  const restaurarBC = () => { setSorteoBC(crucesBCReal ? { cruces: crucesBCReal, bloqueo: false } : null); setBcEsReal(!!crucesBCReal); setResBC({}); };
   const cambiarBC = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResBC((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); };
   const reiniciarBC = (id) => setResBC((p) => { const n = { ...p }; delete n[id]; return n; });
   const tiesBC = useMemo(() => (sorteoBC && !sorteoBC.error ? sorteoBC.cruces.map((c) => nlTiePlayoff(c.cabeza, c.rival)) : null), [sorteoBC]);
@@ -5099,6 +5216,7 @@ function useNationsLeague() {
   const sortearQF = () => { setSorteoQF(nlSortearEmparejamiento(finalFourPool.seeds, finalFourPool.runnersUp, bloqueadoQF)); setQfEsReal(false); limpiarFF(); };
   const confirmarQF = (cruces) => { setSorteoQF({ cruces, bloqueo: false }); setQfEsReal(false); limpiarFF(); };
   const restaurarQFReal = () => { if (!crucesQFReal) return; setSorteoQF({ cruces: crucesQFReal, bloqueo: false }); setQfEsReal(true); limpiarFF(); };
+  const restaurarFF = () => { setSorteoQF(crucesQFReal ? { cruces: crucesQFReal, bloqueo: false } : null); setQfEsReal(!!crucesQFReal); limpiarFF(); };
   const sinEleccion = (id) => setEleccionQF((p) => { if (!(id in p)) return p; const n = { ...p }; delete n[id]; return n; });
   const cambiarQF = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResQF((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); sinEleccion(id); };
   const reiniciarQF = (id) => { setResQF((p) => { const n = { ...p }; delete n[id]; return n; }); sinEleccion(id); };
@@ -5154,6 +5272,18 @@ function useNationsLeague() {
   const reiniciarFinal = (id) => setResFinal((p) => { const n = { ...p }; delete n[id]; return n; });
   const rellenar3P = () => { if (!sfCompleta) return; setRes3P({ "3P": generarFinalAleatoria({ a: terceristas.a.nombre, b: terceristas.b.nombre, neutral: true }) }); };
   const rellenarFinalPartido = () => { if (!finalistas) return; setResFinal({ FINAL: generarFinalAleatoria({ a: finalistas.a.nombre, b: finalistas.b.nombre, neutral: true }) }); };
+  // Toda la Final a Cuatro de una vez (cuartos, semifinales, tercer puesto y final), con el sorteo de cuartos actual.
+  const simularFF = () => {
+    if (!tiesQF) return;
+    const rQF = Object.fromEntries(tiesQF.map((t) => [t.id, generarResultadoAleatorio({ a: t.a.nombre, b: t.b.nombre })]));
+    const g = tiesQF.map((t) => nlResolverGanador(t, rQF[t.id]));
+    const sf = [{ id: "SF-1", a: g[0], b: g[1] }, { id: "SF-2", a: g[2], b: g[3] }];
+    const rSF = Object.fromEntries(sf.map((t) => [t.id, generarFinalAleatoria({ a: t.a.nombre, b: t.b.nombre, neutral: true })]));
+    const lado = (t, gana) => ((estadoPartidoUnico(rSF[t.id]).ganador === "A") === gana ? t.a : t.b);
+    setResQF(rQF); setEleccionQF({}); setResSF(rSF);
+    setRes3P({ "3P": generarFinalAleatoria({ a: lado(sf[0], false).nombre, b: lado(sf[1], false).nombre, neutral: true }) });
+    setResFinal({ FINAL: generarFinalAleatoria({ a: lado(sf[0], true).nombre, b: lado(sf[1], true).nombre, neutral: true }) });
+  };
   const campeon = useMemo(() => {
     if (!finalistas) return null;
     const est = estadoPartidoUnico(resFinal["FINAL"]);
@@ -5234,7 +5364,25 @@ function useNationsLeague() {
     return rankingGeneral.filter((t) => nombresGanadores.has(t.nombre) && !yaClasificados[t.nombre]).slice(0, 4);
   }, [rankingGeneral, ganadoresDeGrupo, yaClasificados]);
 
+  const restaurarRepesca = () => setYaClasificados({});
+  // Toda la competición: fase de liga real, sorteos reales de play-offs y Final a Cuatro, sin resultados simulados.
+  const restaurarCompeticion = () => { reiniciarTodo(); restaurarAB(); restaurarBC(); restaurarFF(); restaurarRepesca(); };
+  const ffCompleta = !!(campeon && estadoPartidoUnico(res3P["3P"]).fase === "resuelto");
+  const resuelta = (ties, r) => ties.every((t) => estadoEliminatoria(r[t.id]).fase === "resuelto");
+  const iniciarCadena = useSimularEnCadena(() => {
+    if (!grupos.every(grupoCompleto)) { rellenarTodo(); return true; }
+    if (playoffPools.AB.listo && !sorteoAB) { sortearAB(); return true; }
+    if (tiesAB && !resuelta(tiesAB, resAB)) { rellenarAB(); return true; }
+    if (playoffPools.BC.listo && !sorteoBC) { sortearBC(); return true; }
+    if (tiesBC && !resuelta(tiesBC, resBC)) { rellenarBC(); return true; }
+    if (finalFourPool.listo && !sorteoQF) { sortearQF(); return true; }
+    if (tiesQF && !ffCompleta) { simularFF(); return true; }
+    return false;
+  });
+  const simularCompeticion = () => { restaurarCompeticion(); iniciarCadena(); };
+
   return {
+    restaurarAB, restaurarBC, restaurarFF, simularFF, ffCompleta, restaurarRepesca, restaurarCompeticion, simularCompeticion,
     grupos, numJornadas, res, cambiar, reiniciar, rellenarGrupo, rellenarJornadaGrupo, rellenarTodo, reiniciarTodo, clasificaciones, movimientos,
     origenNL: oNL.origen, bloqueadoPartido: oNL.esBloqueado, desbloquearPartido: oNL.desbloquear, restaurarPartido,
     abEsReal, restaurarABReal, crucesABReal, bcEsReal, restaurarBCReal, crucesBCReal,
@@ -5369,7 +5517,7 @@ function NationsLeagueView({ nl }) {
           Los 14 grupos reales del sorteo de febrero de 2026. Introduce los resultados a mano o usa los dados para
           simular. Los bombos (B1–B4) salen de la clasificación general de la Nations League 2024/25.
         </div>
-        <BotonAleatorio onClick={nl.rellenarTodo} label="Simular todo" colores={c} />
+        <BarraSimularRestaurar que="fase de liga" onSimular={nl.rellenarTodo} onRestaurar={nl.reiniciarTodo} colores={c} />
       </div>
       {["A", "B", "C", "D"].map((liga) => {
         const meta = NL_LIGA_META[liga];
@@ -5389,12 +5537,12 @@ function NationsLeagueView({ nl }) {
       <NLResumenMovimientos mov={nl.movimientos} colores={c} />
       <NLPlayoffSection titulo="Play-off A/B" sub="2 peores 3.º y 2 mejores 4.º de Liga A (puestos 11.º-14.º) vs 2.º de Liga B — el ganador juega en Liga A, el perdedor en Liga B"
         pool={nl.playoffPools.AB} sorteo={nl.sorteoAB} ties={nl.tiesAB} res={nl.resAB}
-        sortear={nl.sortearAB} confirmar={nl.confirmarAB} cambiar={nl.cambiarAB} reiniciar={nl.reiniciarAB} rellenar={nl.rellenarAB}
+        sortear={nl.sortearAB} confirmar={nl.confirmarAB} cambiar={nl.cambiarAB} reiniciar={nl.reiniciarAB} rellenar={nl.rellenarAB} restaurar={nl.restaurarAB}
         colores={c} destinoGanador="Se queda/asciende a Liga A" destinoPerdedor="Se queda/desciende a Liga B"
         esReal={nl.abEsReal} restaurarReal={nl.restaurarABReal} hayReal={!!nl.crucesABReal} reales={NL_PO_SORTEO_REAL.AB} />
       <NLPlayoffSection titulo="Play-off B/C" sub="4.º de Liga B vs 2.º de Liga C — el ganador juega en Liga B, el perdedor en Liga C"
         pool={nl.playoffPools.BC} sorteo={nl.sorteoBC} ties={nl.tiesBC} res={nl.resBC}
-        sortear={nl.sortearBC} confirmar={nl.confirmarBC} cambiar={nl.cambiarBC} reiniciar={nl.reiniciarBC} rellenar={nl.rellenarBC}
+        sortear={nl.sortearBC} confirmar={nl.confirmarBC} cambiar={nl.cambiarBC} reiniciar={nl.reiniciarBC} rellenar={nl.rellenarBC} restaurar={nl.restaurarBC}
         colores={c} destinoGanador="Se queda/asciende a Liga B" destinoPerdedor="Se queda/desciende a Liga C"
         esReal={nl.bcEsReal} restaurarReal={nl.restaurarBCReal} hayReal={!!nl.crucesBCReal} reales={NL_PO_SORTEO_REAL.BC} />
       <div style={{ color: c.textoSuave, fontSize: 11, marginTop: 8, maxWidth: 720 }}>
@@ -5542,7 +5690,7 @@ function NLTieCard({ tie, resultado, onChange, onReset, colores, ganador, perded
     </div>
   );
 }
-function NLPlayoffSection({ titulo, sub, pool, sorteo, ties, res, sortear, confirmar, cambiar, reiniciar, rellenar, colores, destinoGanador, destinoPerdedor, esReal, restaurarReal, hayReal, reales }) {
+function NLPlayoffSection({ titulo, sub, pool, sorteo, ties, res, sortear, confirmar, cambiar, reiniciar, rellenar, restaurar, colores, destinoGanador, destinoPerdedor, esReal, restaurarReal, hayReal, reales }) {
   return (
     <div style={{ marginTop: 22 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", borderLeft: `3px solid ${colores.acento}`, paddingLeft: 12, marginBottom: 10 }}>
@@ -5561,7 +5709,7 @@ function NLPlayoffSection({ titulo, sub, pool, sorteo, ties, res, sortear, confi
       )}
       {ties && (
         <>
-          <div style={{ marginBottom: 10 }}><BotonAleatorio onClick={rellenar} label="Simular todos los cruces" colores={colores} /></div>
+          <BarraSimularRestaurar que={titulo.replace("Play-off", "play-off")} onSimular={rellenar} onRestaurar={restaurar} colores={colores} style={{ marginBottom: 10 }} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 10 }}>
             {ties.map((tie) => (
               <NLTieCard key={tie.id} tie={tie} resultado={res[tie.id]} onChange={cambiar} onReset={reiniciar} colores={colores}
@@ -5629,6 +5777,7 @@ function NLFinalFourSection({ nl, colores }) {
         <span style={{ color: colores.textoSuave, fontSize: 12 }}>Cuartos (ida y vuelta) → semis, 3er puesto y final (partido único, sede neutral)</span>
       </div>
       {!pool.listo && <div style={{ color: colores.textoSuave, fontSize: 12, fontStyle: "italic", marginBottom: 10 }}>Pendiente — completa los 4 grupos de Liga A para poder sortear los cuartos.</div>}
+      {pool.listo && <BarraSimularRestaurar que="Final a Cuatro" onSimular={tiesQF ? nl.simularFF : undefined} onRestaurar={nl.restaurarFF} colores={colores} style={{ marginBottom: 10 }} />}
       <NLControlesEmparejamiento sorteo={sorteoQF} listo={pool.listo} onAuto={sortearQF} onConfirmarManual={confirmarQF}
         alta={pool.seeds} baja={pool.runnersUp} bloqueado={bloqueadoQF} colores={colores} labelAuto="Sortear cuartos" />
       {sorteoQF?.bloqueo && <div style={{ color: colores.alerta, fontSize: 12, marginBottom: 10 }}>No se pudo evitar algún cruce con el 2º del propio grupo — se ha asignado en el orden del sorteo.</div>}
@@ -5728,6 +5877,7 @@ function NLRepescaSection({ nl, colores }) {
     <div style={{ marginTop: 26 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", borderLeft: `3px solid ${colores.acento}`, paddingLeft: 12, marginBottom: 10 }}>
         <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 20 }}>Clasificación general y repesca — Eurocopa 2028</span>
+        <BotonRestaurar onClick={nl.restaurarRepesca} label="Restaurar repesca" colores={colores} />
       </div>
       <div style={{ color: colores.textoSuave, fontSize: 12, lineHeight: 1.6, marginBottom: 12, maxWidth: 720 }}>
         Marca qué ganadores de grupo ya tienen billete para la Euro 2028 por la vía normal —algo que este
@@ -5784,6 +5934,7 @@ function SimuladorNationsLeaguePage({ nl }) {
       </div>
       <div style={{ padding: "24px 20px 40px" }}>
         <div style={{ maxWidth: 1040, margin: "0 auto" }}>
+          <BarraSimularRestaurar que="toda la competición" onSimular={nl.simularCompeticion} onRestaurar={nl.restaurarCompeticion} colores={c} style={{ marginBottom: 18 }} />
           <NationsLeagueView nl={nl} />
           <footer style={{ borderTop: `1px solid ${c.borde}`, paddingTop: 16, marginTop: 28, color: "#5A6678", fontSize: 11, lineHeight: 1.6 }}>
             <div>Modo Competición · Grupos del sorteo oficial de la UEFA (feb-2026); bombos según la clasificación general de la Nations League 2024/25.</div>
@@ -6789,8 +6940,11 @@ function useEuro2028(nl) {
   }, [firmaPorCuarto]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambiarClasif = (clave, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResClasif((p) => ({ ...p, [clave]: { ...p[clave], [campo]: v } })); };
   const reiniciarPartidoClasif = (clave) => setResClasif((p) => { const n = { ...p }; delete n[clave]; return n; });
-  const rellenarClasif = (partidos) => setResClasif((p) => { const n = { ...p }; partidos.forEach((m) => { if (!n[m.clave]) n[m.clave] = golesPartido(m.local, m.visitante); }); return n; });
+  // Simula (o vuelve a simular) los partidos dados; los resultados reales (EQ_RESULTADOS_REALES_PARCIALES) nunca se tocan.
+  const rellenarClasif = (partidos) => setResClasif((p) => { const n = { ...p }; partidos.forEach((m) => { if (!(m.clave in EQ_RESULTADOS_REALES_PARCIALES)) n[m.clave] = golesPartido(m.local, m.visitante); }); return n; });
   const rellenarTodoClasif = () => { if (gruposCal) rellenarClasif(gruposCal.flatMap((g) => g.partidos)); };
+  // Restaura la fase de grupos: borra todo lo simulado o editado y deja solo los resultados reales.
+  const restaurarClasif = () => setResClasif(EQ_RESULTADOS_REALES_PARCIALES);
 
   const tablas = useMemo(
     () => (gruposCal && rankNL ? new Map(gruposCal.map((g) => [g.id, eqClasificacionGrupo(g.id, g.equipos.map((e) => e.nombre), g.partidos, resClasif, rankNL)])) : null),
@@ -6836,16 +6990,29 @@ function useEuro2028(nl) {
     [directos20, plazasAnfitrion, repescaGanadores]
   );
 
-  const reiniciarTodo = () => { nl.reiniciarTodo(); nl.restaurarQFReal(); setResClasif(EQ_RESULTADOS_REALES_PARCIALES); setRepescaGanadores(null); };
+  const restaurarRepesca = () => setRepescaGanadores(null);
+  // Cuartos: sorteo real de la Nations League y ningún ganador elegido ni simulado.
+  const restaurarCuartos = () => nl.restaurarFF();
+  const reiniciarTodo = () => { nl.reiniciarTodo(); restaurarCuartos(); restaurarClasif(); restaurarRepesca(); };
+  // Toda la competición: se restaura y se simula etapa a etapa (fase de liga NL si falta algo, cuartos, grupos y repesca).
+  const iniciarCadena = useSimularEnCadena(() => {
+    if (!nlCompleta) { nl.rellenarTodo(); return true; }
+    if (!cuartosReales) { if (!nl.crucesQFReal) return false; nl.restaurarFF(); return true; }
+    if (cuartosDecididos < cuartos.length) { nl.rellenarQF(); return true; }
+    if (gruposCal && !clasifCompleta) { rellenarTodoClasif(); return true; }
+    if (repescaPool && !repescaGanadores) { simularRepesca(); return true; }
+    return false;
+  });
+  const simularTodo = () => { reiniciarTodo(); iniciarCadena(); };
 
   return {
     nl, nlGrupos, resNL, rellenarNL: nl.rellenarTodo, reiniciarNL: nl.reiniciarTodo, nlClasificaciones, nlCompleta,
     rankingProvisional, origenRanking, origenSorteo,
     sorteo, sorteoParcial, sorteoListo, sorteoCompleto, pendienteCuartos, cuartos, cuartosReales, resultadosCuartos, cuartosDecididos, elegirGanadorCuarto, etiquetaEntrada,
-    gruposCal, resClasif, cambiarClasif, reiniciarPartidoClasif, rellenarClasif, rellenarTodoClasif, tablas, quintos, clasifCompleta,
+    gruposCal, resClasif, cambiarClasif, reiniciarPartidoClasif, rellenarClasif, rellenarTodoClasif, restaurarClasif, tablas, quintos, clasifCompleta,
     rankingGeneral, directos20, plazasAnfitrion,
-    repescaPool, repescaGanadores, simularRepesca,
-    clasificadosFinales, reiniciarTodo,
+    repescaPool, repescaGanadores, simularRepesca, restaurarRepesca, restaurarCuartos,
+    clasificadosFinales, reiniciarTodo, simularTodo,
   };
 }
 
@@ -7013,7 +7180,7 @@ function EQEtapa1NL({ eq, colores }) {
             style={{ background: abierto ? colores.acento : "none", color: abierto ? "#0B1420" : colores.texto, border: `1px solid ${colores.acento}`, borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
             {abierto ? "Ocultar grupos" : "✏️ Editar resultados"}
           </button>
-          {eq.nlCompleta && <button onClick={eq.reiniciarNL} style={{ background: "none", border: `1px solid ${colores.borde}`, color: colores.textoSuave, borderRadius: 8, padding: "6px 12px", fontSize: 12, cursor: "pointer" }}>↺ Reiniciar</button>}
+          <BotonRestaurar onClick={eq.reiniciarNL} label="Restaurar fase de liga NL" colores={colores} />
         </div>
       </div>
       <div style={{ color: colores.textoSuave, fontSize: 11, marginTop: 8 }}>
@@ -7059,7 +7226,7 @@ function EQEtapa3Sorteo({ eq, colores }) {
       <div style={{ border: `1px dashed ${colores.acento}`, borderRadius: 8, padding: "10px 12px", marginBottom: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
           <span style={{ color: colores.texto, fontSize: 13, fontWeight: 700 }}>¿Quién pasa en los cuartos de la Liga A? ({eq.cuartosDecididos}/{eq.cuartos.length})</span>
-          {eq.cuartosReales && <BotonAleatorio onClick={eq.nl.rellenarQF} label="Simular cuartos NL" colores={colores} />}
+          <BarraSimularRestaurar que="cuartos NL" onSimular={eq.cuartosReales ? eq.nl.rellenarQF : undefined} onRestaurar={eq.restaurarCuartos} colores={colores} />
         </div>
         {!eq.cuartosReales ? (
           <div style={{ color: colores.alerta, fontSize: 12, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -7115,6 +7282,26 @@ function EQEtapa3Sorteo({ eq, colores }) {
   );
 }
 
+// Botón secundario de restauración (vuelve a los datos reales), con el mismo estilo en simulador y embed.
+function BotonRestaurar({ onClick, label, colores }) {
+  return (
+    <button onClick={onClick} style={{ background: "none", border: `1px solid ${colores.borde}`, color: colores.textoSuave, borderRadius: 8, padding: "6px 14px", fontSize: 12, cursor: "pointer" }}>
+      ↺ {label}
+    </button>
+  );
+}
+
+// "Simular X" y "Restaurar X" de una fase o de toda la competición, igual en todos los simuladores.
+// Simular vuelve a simular todo lo que no es real; restaurar deja solo los datos reales.
+function BarraSimularRestaurar({ que, onSimular, onRestaurar, colores, style }) {
+  return (
+    <div data-barra={que} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", ...style }}>
+      {onSimular && <BotonAleatorio onClick={onSimular} label={`Simular ${que}`} colores={colores} />}
+      {onRestaurar && <BotonRestaurar onClick={onRestaurar} label={`Restaurar ${que}`} colores={colores} />}
+    </div>
+  );
+}
+
 function EQEtapa4Grupos({ eq, colores }) {
   if (!eq.gruposCal) return null;
   return (
@@ -7122,7 +7309,7 @@ function EQEtapa4Grupos({ eq, colores }) {
       <style>{"@container (max-width: 445px) { [data-eq-fila] { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 6px; row-gap: 3px; padding: 4px 0; border-bottom: 1px solid #ffffff14; } [data-eq-fila] > span { text-align: left !important; flex: none !important; } [data-eq-fila] > :nth-child(1) { grid-area: 1 / 1; } [data-eq-fila] > :nth-child(2) { grid-area: 1 / 2; } [data-eq-fila] > :nth-child(3) { display: none; } [data-eq-fila] > :nth-child(4) { grid-area: 2 / 2; } [data-eq-fila] > :nth-child(5) { grid-area: 2 / 1; } [data-eq-fila] > :nth-child(6) { grid-area: 1 / 3 / 3 / 4; } }"}</style>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
         <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 18 }}>Etapa 4 · Fase de grupos de clasificación</span>
-        <BotonAleatorio onClick={eq.rellenarTodoClasif} label="Simular todos los grupos" colores={colores} />
+        <BarraSimularRestaurar que="fase de grupos" onSimular={eq.rellenarTodoClasif} onRestaurar={eq.restaurarClasif} colores={colores} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(450px, 100%), 1fr))", gap: 14 }}>
         {eq.gruposCal.map((g) => <EQGrupoCard key={g.id} grupo={g} eq={eq} colores={colores} />)}
@@ -7157,7 +7344,7 @@ function EQEtapa5Repesca({ eq, colores }) {
           <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 16 }}>Etapa 5 · Repesca de marzo 2028</span>
           <Supuesto colores={colores}>SIEMBRA NO OFICIAL</Supuesto>
         </div>
-        <BotonAleatorio onClick={eq.simularRepesca} label="Simular repesca" colores={colores} />
+        <BarraSimularRestaurar que="repesca" onSimular={eq.simularRepesca} onRestaurar={eq.restaurarRepesca} colores={colores} />
       </div>
       <div style={{ color: colores.textoSuave, fontSize: 12, marginBottom: 6 }}>
         Escenario: {pool.cfg.plazas} plazas, {pool.cfg.equipos} equipos ({pool.repartoSegundos} peores segundos + {pool.repartoNL} vía Nations League) — {pool.cfg.formato}.
@@ -7217,11 +7404,7 @@ function SimuladorEuro2028Page({ eq }) {
           no tienen plaza automática. Los grupos son los del sorteo real del 6/12/2026 (Belfast), sin posibilidad de modificarlos;
           estado de datos a 22/11/2026 — todo lo marcado <Supuesto colores={c} /> es un valor por defecto configurable, no un dato oficial de la UEFA.
         </p>
-        <div style={{ marginBottom: 16 }}>
-          <button onClick={eq.reiniciarTodo} style={{ background: "none", border: `1px solid ${c.borde}`, color: c.textoSuave, borderRadius: 8, padding: "6px 14px", fontSize: 12, cursor: "pointer" }}>
-            ↺ Reiniciar toda la clasificación
-          </button>
-        </div>
+        <BarraSimularRestaurar que="toda la competición" onSimular={eq.simularTodo} onRestaurar={eq.reiniciarTodo} colores={c} style={{ marginBottom: 16 }} />
 
         <EQEtapa1NL eq={eq} colores={c} />
         <EQEtapa2Ranking eq={eq} colores={c} />
@@ -7278,7 +7461,10 @@ function EmbedPage({ hash, eq }) {
       <main style={{ flex: 1, width: "100%", maxWidth: 800, margin: "0 auto", padding: "12px 12px 4px", boxSizing: "border-box" }}>
         {disponible ? (
           <>
-            <h1 style={{ fontFamily: "'Oswald', sans-serif", color: colores.texto, fontSize: 20, marginBottom: 12 }}>Clasificación para la Euro 2028</h1>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+              <h1 style={{ fontFamily: "'Oswald', sans-serif", color: colores.texto, fontSize: 20, margin: 0 }}>Clasificación para la Euro 2028</h1>
+              <BarraSimularRestaurar que="toda la competición" onSimular={eq.simularTodo} onRestaurar={eq.reiniciarTodo} colores={colores} />
+            </div>
             <EQEtapa3Sorteo eq={eq} colores={colores} />
             <EQEtapa4Grupos eq={eq} colores={colores} />
             <EQEtapa4Resumen eq={eq} colores={colores} />
@@ -7349,6 +7535,7 @@ function SimuladorAFCPage({ afc, region, setRegion }) {
           ))}
         </div>
 
+        <BarraSimularRestaurar que="toda la competición (las dos regiones)" onSimular={afc.simularCompeticion} onRestaurar={afc.restaurarCompeticion} colores={c} style={{ marginBottom: 16 }} />
         <FaseLigaPanel
           pool={pool} liga={liga} cfg={FL_CFG_AFC} colores={c}
           descripcion="Cada equipo juega ocho partidos (cuatro en casa, cuatro fuera) contra ocho rivales distintos, nunca contra uno de su propia federación. Clasifican los ocho primeros a octavos — noveno es estar fuera, sin repesca."
@@ -7558,11 +7745,11 @@ function SimuladorCopaIntercontinentalPage() {
   };
   const hayEdicionReal = PARTIDOS.some((p) => p.real && (simulados[p.id] || desbloqueados[p.id]));
   const quitar = (pid) => setSimulados((prev) => { const n = { ...prev }; delete n[pid]; return n; });
-  // P3 → P4 → P5 en orden; sobrescribe los obsoletos. P1 y P2 (reales) solo se vuelven a simular si
-  // una edición aguas arriba los dejó obsoletos; si no, no se tocan.
+  // Toda la competición: P1 y P2 vuelven a su resultado real y P3 → P4 → P5 se vuelven a simular en orden
+  // (con la plaza CONMEBOL elegida). Un partido real solo se simularía si no tuviera participantes válidos.
   const simularTodo = () => {
     const n = {};
-    ["P1", "P2"].forEach((pid) => { if (simulados[pid]) n[pid] = simulados[pid]; });
+    setDesbloqueados({});
     ["P1", "P2", "P3", "P4", "P5"].forEach((pid) => {
       const c = calcularCopa(n, seleccionConmebol)[pid];
       if (c.participantes && (!PARTIDOS.find((x) => x.id === pid).real || c.estado === "invalido")) n[pid] = { ...resolverPartidoCopa(), participantes: c.participantes };
@@ -7592,9 +7779,8 @@ function SimuladorCopaIntercontinentalPage() {
           </div>
         )}
         <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-          <BotonAleatorio onClick={simularTodo} label="Simular todo lo pendiente" colores={c} />
+          <BarraSimularRestaurar que="toda la competición" onSimular={simularTodo} onRestaurar={limpiar} colores={c} />
           <button onClick={restaurarReales} disabled={!hayEdicionReal} style={{ background: "none", color: hayEdicionReal ? c.textoSuave : "#555", border: `1px solid ${hayEdicionReal ? c.inputBorder : "#3A3A3A"}`, borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: hayEdicionReal ? "pointer" : "not-allowed" }}>↩ Restaurar los reales</button>
-          <button onClick={limpiar} style={{ background: "none", color: c.textoSuave, border: `1px solid ${c.inputBorder}`, borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>↩ Limpiar simulación</button>
         </div>
         {PARTIDOS.map((p) => <PartidoUnicoCard key={p.id} partido={p} calc={calc[p.id]} colores={c} tieneEdicion={!!simulados[p.id]} desbloqueado={!!desbloqueados[p.id]} onDesbloquear={desbloquear} onSimular={simular} onEditar={editar} onQuitar={quitar} onRestaurar={restaurar} />)}
         {campeon && (
@@ -7780,6 +7966,9 @@ function accionesPartidoUnicoRey(porId, setRes, o, real) {
   return { simular, editar, quitar, restaurar };
 }
 const pendienteRey = (x) => x.participantes && (x.estado === "simulable" || x.estado === "obsoleto");
+// Al simular una ronda se vuelve a simular todo lo que tiene participantes salvo un resultado real vigente
+// (origen "real" y resuelto): lo pendiente, lo obsoleto, lo ya simulado y lo editado.
+const aSimularRey = (o) => (x) => x.participantes && (x.estado !== "resuelto" || o.origen[x.cruce.id] !== "real");
 
 // ---- Dieciseisavos a final (T3) ----
 // Slots: cada lado de un cruce es el id de un cruce de la ronda anterior ("R2-05") o, en dieciseisavos, "EQ:<id>" para los
@@ -7991,7 +8180,7 @@ function useCopaDelRey() {
   // sus cruces. El general lo hace en cadena: 1ª eliminatoria → sorteo de la 2ª si no hay → 2ª eliminatoria.
   const rellenarR1 = (base) => {
     const n = { ...base };
-    const ids = calc.filter(pendienteRey).map((x) => x.cruce.id);
+    const ids = calc.filter(aSimularRey(oR)).map((x) => x.cruce.id);
     ids.forEach((id) => { n[id] = { ...generarFinalAleatoria(), participantes: porId[id].participantes }; });
     return { n, ids };
   };
@@ -8000,7 +8189,7 @@ function useCopaDelRey() {
     const sorteoNuevo = !sorteo ? sortearR2Rey(calcR1) : null;
     if (sorteoNuevo) { sorteo = sorteoNuevo; n = {}; }
     const ids = [];
-    calcularR2Rey(calcR1, sorteo, n).filter(pendienteRey).forEach((x) => {
+    calcularR2Rey(calcR1, sorteo, n).filter(sorteoNuevo ? pendienteRey : aSimularRey(oR2)).forEach((x) => {
       n[x.cruce.id] = { ...generarFinalAleatoria(), participantes: x.participantes };
       ids.push(x.cruce.id);
     });
@@ -8020,15 +8209,10 @@ function useCopaDelRey() {
     if (!sorteoR2 && calc.some((x) => !x.ganador)) return;
     aplicarR2(rellenarR2(calc));
   };
-  const simularTodo = () => {
-    const r1 = rellenarR1(resR1);
-    setResR1(r1.n);
-    r1.ids.forEach((id) => oR.marcarEditado(id));
-    const c1 = calcularR1Rey(resPrevia, r1.n);
-    const r2 = rellenarR2(c1);
-    aplicarR2(r2);
-    simularCadenaT3(calcularR2Rey(c1, r2.sorteoNuevo ?? sorteoR2, r2.n));
-  };
+  // Restaurar una fase: sus datos reales (sorteo y resultados) y nada simulado ni editado.
+  const restaurarPreviaTodo = () => { setResPrevia(resPreviaRealRey()); oP.restaurarTodos(Object.fromEntries(PREVIA_REY.map((p) => [p.id, estadoOrigenReal(p.real)]))); };
+  const restaurarR1 = () => { setResR1({ ...R1_REAL_REY }); oR.reiniciar(); oR.marcarOrigen(origenesRealesRey(R1_REAL_REY)); };
+  const restaurarR2 = () => { setSorteoR2(R2_SORTEO_REAL_REY); setResR2({ ...R2_REAL_REY }); oR2.reiniciar(); oR2.marcarOrigen(origenesRealesRey(R2_REAL_REY)); };
   // Semifinales (doble partido): mismo patrón que la previa (TieCard), con los participantes guardados para detectar OBSOLETO.
   const porIdS = porIdDe(calcS);
   const accS = {
@@ -8061,7 +8245,7 @@ function useCopaDelRey() {
     }
     const ids = [];
     if (sorteo) {
-      calcularRondaRey(ganadorDeRey(calcPrev), sorteo, n, modo).filter(pendienteRey).forEach((x) => {
+      calcularRondaRey(ganadorDeRey(calcPrev), sorteo, n, modo).filter(sorteoNuevo ? pendienteRey : aSimularRey(kk.o)).forEach((x) => {
         n[x.cruce.id] = { ...(modo === "doble" ? generarResultadoAleatorio() : generarFinalAleatoria()), participantes: x.participantes };
         ids.push(x.cruce.id);
       });
@@ -8091,32 +8275,31 @@ function useCopaDelRey() {
     kk.setSorteo(kk.sorteoReal); kk.setRes({ ...kk.real });
     kk.o.reiniciar(); kk.o.marcarOrigen(origenesRealesRey(kk.real));
   };
-  const simularCadenaT3 = (calcDos) => {
-    let prev = calcDos;
-    for (const [k, kk, modo] of CADENA) {
-      const r = rellenarRonda(k, prev, kk, modo);
-      aplicarRonda(kk, r);
-      prev = calcularRondaRey(ganadorDeRey(prev), r.sorteo ?? null, r.n, modo);
-    }
+  const restaurarRonda = (k) => {
+    const kk = CADENA.find((c) => c[0] === k)[1];
+    kk.setSorteo(kk.sorteoReal); kk.setRes({ ...kk.real }); kk.o.reiniciar(); kk.o.marcarOrigen(origenesRealesRey(kk.real));
   };
-  const limpiar = () => {
-    CADENA.forEach(([, kk]) => { kk.setSorteo(kk.sorteoReal); kk.setRes({ ...kk.real }); kk.o.reiniciar(); kk.o.marcarOrigen(origenesRealesRey(kk.real)); });
-    setResPrevia(resPreviaRealRey());
-    setResR1({ ...R1_REAL_REY });
-    setSorteoR2(R2_SORTEO_REAL_REY);
-    setResR2({ ...R2_REAL_REY });
-    oP.restaurarTodos(Object.fromEntries(PREVIA_REY.map((p) => [p.id, estadoOrigenReal(p.real)])));
-    oR.reiniciar();
-    oR.marcarOrigen(origenesRealesRey(R1_REAL_REY));
-    oR2.reiniciar();
-    oR2.marcarOrigen(origenesRealesRey(R2_REAL_REY));
-  };
+  const limpiar = () => { CADENA.forEach(([k]) => restaurarRonda(k)); restaurarPreviaTodo(); restaurarR1(); restaurarR2(); };
+  // Toda la competición: se restaura y, ronda a ronda, se simula lo pendiente (sorteando cuando aún no hay sorteo).
+  const nCruces = { R3: 16, R4: 8, R5: 4, SF: 2, F: 1 };
+  const rondaCompleta = (calcX, n) => calcX.length === n && calcX.every((x) => x.estado === "resuelto");
+  const calcDe = { R3: calc3, R4: calc4, R5: calc5, SF: calcS, F: calcF };
+  const iniciarCadena = useSimularEnCadena(() => {
+    if (!rondaCompleta(calc, R1_REY.length)) { simularR1Todo(); return true; }
+    if (!rondaCompleta(calc2, 28)) { simularR2Todo(); return true; }
+    const k = ["R3", "R4", "R5", "SF", "F"].find((x) => !rondaCompleta(calcDe[x], nCruces[x]));
+    if (!k) return false;
+    simularRonda(k);
+    return true;
+  });
+  const simularTodo = () => { limpiar(); iniciarCadena(); };
   return { resPrevia, calc, porId, oP, oR, changePrevia, resetPrevia, restaurarPrevia, simular, editar, quitar, restaurar, simularTodo, simularR1Todo, simularR2Todo, limpiar,
+    restaurarPreviaTodo, restaurarR1, restaurarR2,
     sorteoR2, calc2, oR2, r2, sortearR2, esSorteoRealR2, restaurarSorteoR2,
     t3: {
       R3: { calc: calc3, kk: k3, acc: acc3, prev: calc2 }, R4: { calc: calc4, kk: k4, acc: acc4, prev: calc3 }, R5: { calc: calc5, kk: k5, acc: acc5, prev: calc4 },
       SF: { calc: calcS, kk: kS, acc: accS, prev: calc5 }, F: { calc: calcF, kk: kF, acc: accF, prev: calcS },
-      sortear: sortearRonda, simular: simularRonda, restaurarSorteo: restaurarSorteoRonda,
+      sortear: sortearRonda, simular: simularRonda, restaurarSorteo: restaurarSorteoRonda, restaurar: restaurarRonda,
     } };
 }
 
@@ -8201,7 +8384,7 @@ const CFG_T3_REY = {
   F: { titulo: "FINAL", fecha: "SÁBADO 24 DE ABRIL DE 2027 · LA CARTUJA (SEVILLA)", n: 1, prev: "semifinales", nPrev: 2, sig: "", modo: "final",
     texto: "Partido único en La Cartuja, sin local. Los dos finalistas salen de las semifinales." },
 };
-function RondaReyBloque({ k, t3, c, btn, seccion }) {
+function RondaReyBloque({ k, t3, c, seccion }) {
   const cfg = CFG_T3_REY[k], r = t3[k];
   const calcR = r.calc, resueltos = calcR.filter((x) => x.estado === "resuelto").length;
   const prevCompleta = r.prev.length === cfg.nPrev && r.prev.every((x) => x.ganador);
@@ -8222,7 +8405,7 @@ function RondaReyBloque({ k, t3, c, btn, seccion }) {
           : <span data-sorteo-bloqueado style={{ color: c.alerta, fontSize: 12 }}>El sorteo simulado necesita los {cfg.nPrev} cruces de {cfg.prev} resueltos (faltan {faltan}).</span>)}
         {(tieneSorteo && (k === "F" ? r.prev.every((x) => x.ganador) && r.prev.length === 2 : true)) && (prevCompleta || r.kk.sorteo)
           ? <BotonAleatorio onClick={() => t3.simular(k)} label={k === "F" ? "Simular la final" : `Simular toda la ronda`} colores={c} /> : null}
-        {r.kk.sorteoReal && !esReal && <button onClick={() => t3.restaurarSorteo(k)} style={btn}>↩ Restaurar sorteo real</button>}
+        <BotonRestaurar onClick={() => t3.restaurar(k)} label={k === "F" ? "Restaurar la final" : "Restaurar toda la ronda"} colores={c} />
       </div>
       {calcR.map((x) => (k === "SF" ? (
         <div key={x.cruce.id} data-cruce={x.cruce.id} data-estado={x.estado} style={{ marginBottom: 8 }}>
@@ -8266,7 +8449,6 @@ function SimuladorCopaDelReyPage() {
   const clasificados2 = calc2.filter((x) => x.ganador).map((x) => EQ_REY[x.ganador].nombre);
   const dias = Object.keys(DIAS_REY).filter((d) => calc.some((x) => x.cruce.dia === d)); // sin cabeceras de días sin cruces
   const hayCambios = Object.keys(rey.oP.origen).some((id) => rey.oP.origen[id] === "editado") || Object.keys(rey.oR.origen).some((id) => rey.oR.origen[id] === "editado") || Object.keys(rey.oR2.origen).some((id) => rey.oR2.origen[id] === "editado");
-  const btn = { background: "none", color: c.textoSuave, border: `1px solid ${c.inputBorder}`, borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
   const seccion = { fontFamily: "'JetBrains Mono', monospace", color: c.textoSuave, fontSize: 12, letterSpacing: 2, margin: "24px 0 10px" };
   return (
     <div style={{ minHeight: "100vh", background: c.fondo, fontFamily: "'Inter', sans-serif" }}>
@@ -8283,15 +8465,15 @@ function SimuladorCopaDelReyPage() {
           La previa a doble partido ya se ha jugado: sus resultados se pueden modificar y el cambio de un ganador cambia el local de su cruce de la 1ª eliminatoria. La 1ª eliminatoria (56 cruces a partido único, del 27 de octubre al 13 de noviembre) se puede simular o rellenar a mano; empate, prórroga y penaltis. Con los 56 clasificados se sortea la segunda eliminatoria (28 cruces a partido único, 2 de diciembre): el sorteo es una simulación hasta que la RFEF celebre el real, y si cambia un clasificado de la 1ª eliminatoria su cruce de la 2ª queda obsoleto. Después vienen dieciseisavos (con los 4 de la Supercopa), octavos, cuartos, semifinales a doble partido y la final, todo simulado hasta el campeón.
         </p>
         <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <BotonAleatorio onClick={rey.simularTodo} label="Simular todo" colores={c} />
-          <button onClick={rey.limpiar} style={btn}>↩ Limpiar</button>
+          <BarraSimularRestaurar que="toda la competición" onSimular={rey.simularTodo} onRestaurar={rey.limpiar} colores={c} />
           <span data-progreso style={{ color: c.textoSuave, fontSize: 12, fontFamily: "'JetBrains Mono', monospace", marginLeft: "auto" }}>{resueltos}/{calc.length} cruces resueltos</span>
           <span data-progreso-r2 style={{ color: c.textoSuave, fontSize: 12, fontFamily: "'JetBrains Mono', monospace" }}>2ª: {resueltos2}/28</span>
           <span data-progreso-t3 style={{ color: c.textoSuave, fontSize: 12, fontFamily: "'JetBrains Mono', monospace" }}>16avos {rey.t3.R3.calc.filter((x) => x.estado === "resuelto").length}/16 · 8vos {rey.t3.R4.calc.filter((x) => x.estado === "resuelto").length}/8 · 4tos {rey.t3.R5.calc.filter((x) => x.estado === "resuelto").length}/4 · SF {rey.t3.SF.calc.filter((x) => x.estado === "resuelto").length}/2 · Final {rey.t3.F.calc.filter((x) => x.estado === "resuelto").length}/1</span>
         </div>
-        {hayCambios && <div style={{ color: c.alerta, fontSize: 11, marginBottom: 8 }}>Hay resultados reales modificados: "Limpiar" los devuelve a su estado real.</div>}
+        {hayCambios && <div style={{ color: c.alerta, fontSize: 11, marginBottom: 8 }}>Hay resultados reales modificados: "Restaurar toda la competición" los devuelve a su estado real.</div>}
 
         <div style={seccion}>ELIMINATORIA PREVIA · DOBLE PARTIDO · 26/09–11/10 ({PREVIA_REY.length} de {PREVIA_REY.length} reales)</div>
+        <div style={{ marginBottom: 10 }}><BotonRestaurar onClick={rey.restaurarPreviaTodo} label="Restaurar la previa" colores={c} /></div>
         {PREVIA_REY.map((p) => {
           const g = ganadorPreviaRey(p, rey.resPrevia[p.id]);
           return (
@@ -8309,6 +8491,7 @@ function SimuladorCopaDelReyPage() {
 
         <div data-r1-acciones style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 24 }}>
           <BotonAleatorio onClick={rey.simularR1Todo} label="Simular toda la 1ª eliminatoria" colores={c} />
+          <BotonRestaurar onClick={rey.restaurarR1} label="Restaurar la 1ª eliminatoria" colores={c} />
         </div>
         {dias.map((d) => {
           const cruces = calc.filter((x) => x.cruce.dia === d);
@@ -8342,7 +8525,7 @@ function SimuladorCopaDelReyPage() {
             ? <BotonAleatorio onClick={rey.sortearR2} label={rey.sorteoR2 ? "Sortear de nuevo" : "Sortear la 2ª eliminatoria"} colores={c} />
             : <span data-sorteo-bloqueado style={{ color: c.alerta, fontSize: 12 }}>El sorteo simulado necesita los 56 cruces de la 1ª eliminatoria resueltos (faltan {calc.length - resueltos}).</span>}
           {rey.sorteoR2 || completo ? <BotonAleatorio onClick={rey.simularR2Todo} label="Simular toda la 2ª eliminatoria" colores={c} /> : null}
-          {R2_SORTEO_REAL_REY && !rey.esSorteoRealR2 && <button onClick={rey.restaurarSorteoR2} style={btn}>↩ Restaurar sorteo real</button>}
+          <BotonRestaurar onClick={rey.restaurarR2} label="Restaurar la 2ª eliminatoria" colores={c} />
         </div>
         {calc2.map((x) => (
           <CruceReyCard key={x.cruce.id} ronda="R2" x={x} colores={c} origen={rey.oR2.origen[x.cruce.id]} bloqueado={rey.oR2.esBloqueado(x.cruce.id)}
@@ -8357,7 +8540,7 @@ function SimuladorCopaDelReyPage() {
             </ol>
           </div>
         )}
-        {["R3", "R4", "R5", "SF", "F"].map((k) => <RondaReyBloque key={k} k={k} t3={rey.t3} c={c} btn={btn} seccion={seccion} />)}
+        {["R3", "R4", "R5", "SF", "F"].map((k) => <RondaReyBloque key={k} k={k} t3={rey.t3} c={c} seccion={seccion} />)}
 
         <footer style={{ borderTop: `1px solid ${c.borde}`, paddingTop: 16, marginTop: 16, color: c.textoSuave, fontSize: 11, lineHeight: 1.6 }}>
           Modo Competición · Motor de partido aleatorio uniforme, sin ponderar por la fuerza de los equipos. Dieciseisavos, octavos, cuartos, semifinales y final son una simulación: la RFEF aún no ha celebrado esos sorteos.
