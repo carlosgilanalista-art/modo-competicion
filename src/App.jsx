@@ -6263,7 +6263,8 @@ function eqSimularPipelineCompleto() {
   const rankNL = new Map(rankingProvisional.map((e, i) => [e.nombre, i + 1]));
 
   const cuartos = eqEmparejarCuartos(rankingProvisional, fase1);
-  const { sorteo: sorteoConMarcadores, origen: origenSorteo } = eqObtenerSorteo(rankingProvisional, cuartos);
+  // El pipeline es una simulación completa: siempre sortea (ignora EQ_SORTEO_REAL, que mezclaría un sorteo real con una fase de liga simulada).
+  const sorteoConMarcadores = eqSortearGrupos(rankingProvisional, cuartos), origenSorteo = "simulado";
   if (sorteoConMarcadores.error) return { error: sorteoConMarcadores.error };
   // Los cuartos de la Liga A se juegan en marzo de 2027, antes de la fase de grupos: los marcadores
   // "Ganador/Derrotado QFn" se sustituyen por la selección real (aquí, ganador al azar).
