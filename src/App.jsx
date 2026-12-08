@@ -5793,7 +5793,86 @@ const EQ_FUENTE_FUERZA = "rankingProvisionalNL";
 // decide qué etapas simular mirando cuál es la primera, en orden, que sigue
 // siendo null/vacía — el punto de entrada no se fija a mano en ningún sitio.
 const EQ_RANKING_PROVISIONAL_REAL = null; // disponible desde el 18/11/2026 (fin fase de liga NL)
-const EQ_SORTEO_REAL = null; // disponible desde el 7/12/2026 (día después del sorteo real)
+const EQ_SORTEO_REAL = [ // sorteo real 6/12/2026 (Belfast); nota oficial UEFA contrastada con AP y Sky Sports. Plazas "Ganador/Derrotado QFn" provisionales hasta los cuartos NL de marzo de 2027
+  { id: "A", tamano: 4, equipos: [
+    { nombre: "Ganador QF2", bombo: 1, equipos: ["Francia", "España"], esPO: false, tipoQF: "ganador", qf: "QF2", placeholder: true },
+    { nombre: "Chequia", bombo: 2, equipos: ["Chequia"], esPO: false, tipoQF: null },
+    { nombre: "Polonia", bombo: 3, equipos: ["Polonia"], esPO: false, tipoQF: null },
+    { nombre: "Islas Feroe", bombo: 4, equipos: ["Islas Feroe"], esPO: true, tipoQF: null },
+  ] },
+  { id: "B", tamano: 4, equipos: [
+    { nombre: "Derrotado QF2", bombo: 1, equipos: ["Francia", "España"], esPO: false, tipoQF: "derrotado", qf: "QF2", placeholder: true },
+    { nombre: "República de Irlanda", bombo: 2, equipos: ["República de Irlanda"], esPO: true, tipoQF: null },
+    { nombre: "Macedonia del Norte", bombo: 3, equipos: ["Macedonia del Norte"], esPO: true, tipoQF: null },
+    { nombre: "Armenia", bombo: 4, equipos: ["Armenia"], esPO: false, tipoQF: null },
+  ] },
+  { id: "C", tamano: 4, equipos: [
+    { nombre: "Ganador QF1", bombo: 1, equipos: ["Portugal", "Países Bajos"], esPO: false, tipoQF: "ganador", qf: "QF1", placeholder: true },
+    { nombre: "Eslovenia", bombo: 2, equipos: ["Eslovenia"], esPO: true, tipoQF: null },
+    { nombre: "Islandia", bombo: 3, equipos: ["Islandia"], esPO: false, tipoQF: null },
+    { nombre: "Bulgaria", bombo: 4, equipos: ["Bulgaria"], esPO: false, tipoQF: null },
+  ] },
+  { id: "D", tamano: 4, equipos: [
+    { nombre: "Derrotado QF4", bombo: 1, equipos: ["Inglaterra", "Noruega"], esPO: false, tipoQF: "derrotado", qf: "QF4", placeholder: true },
+    { nombre: "Serbia", bombo: 2, equipos: ["Serbia"], esPO: true, tipoQF: null },
+    { nombre: "Israel", bombo: 3, equipos: ["Israel"], esPO: true, tipoQF: null },
+    { nombre: "Estonia", bombo: 4, equipos: ["Estonia"], esPO: true, tipoQF: null },
+  ] },
+  { id: "E", tamano: 4, equipos: [
+    { nombre: "Ganador QF4", bombo: 1, equipos: ["Inglaterra", "Noruega"], esPO: false, tipoQF: "ganador", qf: "QF4", placeholder: true },
+    { nombre: "Suecia", bombo: 2, equipos: ["Suecia"], esPO: false, tipoQF: null },
+    { nombre: "Rumanía", bombo: 3, equipos: ["Rumanía"], esPO: true, tipoQF: null },
+    { nombre: "Bielorrusia", bombo: 4, equipos: ["Bielorrusia"], esPO: true, tipoQF: null },
+  ] },
+  { id: "F", tamano: 4, equipos: [
+    { nombre: "Ganador QF3", bombo: 1, equipos: ["Alemania", "Bélgica"], esPO: false, tipoQF: "ganador", qf: "QF3", placeholder: true },
+    { nombre: "Gales", bombo: 2, equipos: ["Gales"], esPO: true, tipoQF: null },
+    { nombre: "Georgia", bombo: 3, equipos: ["Georgia"], esPO: true, tipoQF: null },
+    { nombre: "Chipre", bombo: 4, equipos: ["Chipre"], esPO: true, tipoQF: null },
+  ] },
+  { id: "G", tamano: 5, equipos: [
+    { nombre: "Derrotado QF1", bombo: 1, equipos: ["Portugal", "Países Bajos"], esPO: false, tipoQF: "derrotado", qf: "QF1", placeholder: true },
+    { nombre: "Irlanda del Norte", bombo: 2, equipos: ["Irlanda del Norte"], esPO: false, tipoQF: null },
+    { nombre: "Montenegro", bombo: 3, equipos: ["Montenegro"], esPO: false, tipoQF: null },
+    { nombre: "Luxemburgo", bombo: 4, equipos: ["Luxemburgo"], esPO: false, tipoQF: null },
+    { nombre: "Lituania", bombo: 5, equipos: ["Lituania"], esPO: false, tipoQF: null },
+  ] },
+  { id: "H", tamano: 5, equipos: [
+    { nombre: "Grecia", bombo: 1, equipos: ["Grecia"], esPO: false, tipoQF: null },
+    { nombre: "Hungría", bombo: 2, equipos: ["Hungría"], esPO: true, tipoQF: null },
+    { nombre: "Ucrania", bombo: 3, equipos: ["Ucrania"], esPO: false, tipoQF: null },
+    { nombre: "Kazajistán", bombo: 4, equipos: ["Kazajistán"], esPO: false, tipoQF: null },
+    { nombre: "Liechtenstein", bombo: 5, equipos: ["Liechtenstein"], esPO: false, tipoQF: null },
+  ] },
+  { id: "I", tamano: 5, equipos: [
+    { nombre: "Derrotado QF3", bombo: 1, equipos: ["Alemania", "Bélgica"], esPO: false, tipoQF: "derrotado", qf: "QF3", placeholder: true },
+    { nombre: "Turquía", bombo: 2, equipos: ["Turquía"], esPO: false, tipoQF: null },
+    { nombre: "Eslovaquia", bombo: 3, equipos: ["Eslovaquia"], esPO: false, tipoQF: null },
+    { nombre: "San Marino", bombo: 4, equipos: ["San Marino"], esPO: false, tipoQF: null },
+    { nombre: "Azerbaiyán", bombo: 5, equipos: ["Azerbaiyán"], esPO: false, tipoQF: null },
+  ] },
+  { id: "J", tamano: 5, equipos: [
+    { nombre: "Dinamarca", bombo: 1, equipos: ["Dinamarca"], esPO: true, tipoQF: null },
+    { nombre: "Suiza", bombo: 2, equipos: ["Suiza"], esPO: false, tipoQF: null },
+    { nombre: "Escocia", bombo: 3, equipos: ["Escocia"], esPO: false, tipoQF: null },
+    { nombre: "Letonia", bombo: 4, equipos: ["Letonia"], esPO: false, tipoQF: null },
+    { nombre: "Malta", bombo: 5, equipos: ["Malta"], esPO: false, tipoQF: null },
+  ] },
+  { id: "K", tamano: 5, equipos: [
+    { nombre: "Italia", bombo: 1, equipos: ["Italia"], esPO: false, tipoQF: null },
+    { nombre: "Bosnia y Herzegovina", bombo: 2, equipos: ["Bosnia y Herzegovina"], esPO: true, tipoQF: null },
+    { nombre: "Albania", bombo: 3, equipos: ["Albania"], esPO: false, tipoQF: null },
+    { nombre: "Finlandia", bombo: 4, equipos: ["Finlandia"], esPO: false, tipoQF: null },
+    { nombre: "Andorra", bombo: 5, equipos: ["Andorra"], esPO: false, tipoQF: null },
+  ] },
+  { id: "L", tamano: 5, equipos: [
+    { nombre: "Croacia", bombo: 1, equipos: ["Croacia"], esPO: true, tipoQF: null },
+    { nombre: "Austria", bombo: 2, equipos: ["Austria"], esPO: false, tipoQF: null },
+    { nombre: "Kosovo", bombo: 3, equipos: ["Kosovo"], esPO: false, tipoQF: null },
+    { nombre: "Moldavia", bombo: 4, equipos: ["Moldavia"], esPO: false, tipoQF: null },
+    { nombre: "Gibraltar", bombo: 5, equipos: ["Gibraltar"], esPO: false, tipoQF: null },
+  ] },
+];
 const EQ_RESULTADOS_REALES_PARCIALES = {}; // { [clavePartido]: { gl, gv } } — se va rellenando durante 2027
 
 // ============================================================
@@ -6351,7 +6430,7 @@ function useEuro2028(nl) {
   const sorteoCompleto = Array.isArray(sorteo) && sorteo.every((g) => g.equipos.length === g.tamano);
   // Con el sorteo completo y los cuartos jugados, los marcadores pasan a ser las selecciones reales.
   const sorteoResuelto = useMemo(
-    () => (sorteoCompleto && rankingProvisional && (EQ_SORTEO_REAL || resultadosCuartos) ? (EQ_SORTEO_REAL ? sorteo : eqResolverCuartos(sorteo, resultadosCuartos, rankingProvisional)) : null),
+    () => (sorteoCompleto && rankingProvisional && (sorteo.some((g) => g.equipos.some((e) => e.placeholder)) ? (resultadosCuartos ? eqResolverCuartos(sorteo, resultadosCuartos, rankingProvisional) : null) : sorteo)),
     [sorteoCompleto, sorteo, rankingProvisional, resultadosCuartos]
   );
   const sorteoListo = !!sorteoResuelto;
