@@ -4988,7 +4988,11 @@ function useNationsLeague() {
   const [resSF, setResSF] = useState({});
   const [res3P, setRes3P] = useState({});
   const [resFinal, setResFinal] = useState({});
-  const limpiarFF = () => { setResQF({}); setResSF({}); setRes3P({}); setResFinal({}); };
+  // Ganador elegido sin marcador (selector de la Etapa 3 de la clasificación EURO 2028): { [tie.id]: nombre }.
+  // Junto con resQF es la única fuente de los ganadores de cuartos: un marcador resuelto manda y
+  // borra la elección de su cruce; elegir un ganador borra el marcador de su cruce.
+  const [eleccionQF, setEleccionQF] = useState({});
+  const limpiarFF = () => { setResQF({}); setEleccionQF({}); setResSF({}); setRes3P({}); setResFinal({}); };
   // Con los grupos de Liga A completos, el sorteo real del 20/11/2026 se carga por defecto
   // (editable y restaurable); si el pool no coincide con él, queda sin sortear como antes.
   useEffect(() => { setSorteoQF(crucesQFReal ? { cruces: crucesQFReal, bloqueo: false } : null); setQfEsReal(!!crucesQFReal); limpiarFF();
@@ -4998,11 +5002,31 @@ function useNationsLeague() {
   const sortearQF = () => { setSorteoQF(nlSortearEmparejamiento(finalFourPool.seeds, finalFourPool.runnersUp, bloqueadoQF)); setQfEsReal(false); limpiarFF(); };
   const confirmarQF = (cruces) => { setSorteoQF({ cruces, bloqueo: false }); setQfEsReal(false); limpiarFF(); };
   const restaurarQFReal = () => { if (!crucesQFReal) return; setSorteoQF({ cruces: crucesQFReal, bloqueo: false }); setQfEsReal(true); limpiarFF(); };
-  const cambiarQF = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResQF((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); };
-  const reiniciarQF = (id) => setResQF((p) => { const n = { ...p }; delete n[id]; return n; });
+  const sinEleccion = (id) => setEleccionQF((p) => { if (!(id in p)) return p; const n = { ...p }; delete n[id]; return n; });
+  const cambiarQF = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResQF((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); sinEleccion(id); };
+  const reiniciarQF = (id) => { setResQF((p) => { const n = { ...p }; delete n[id]; return n; }); sinEleccion(id); };
+  // Elegir (o borrar, con nombre null) el ganador de un cruce sin marcador. Cambia el cuadro de la
+  // Final a Cuatro, así que se vacían semifinales, tercer puesto y final.
+  const elegirGanadorQF = (id, nombre) => {
+    setResQF((p) => { if (!(id in p)) return p; const n = { ...p }; delete n[id]; return n; });
+    setEleccionQF((p) => { const n = { ...p }; if (nombre) n[id] = nombre; else delete n[id]; return n; });
+    setResSF({}); setRes3P({}); setResFinal({});
+  };
   const tiesQF = useMemo(() => (sorteoQF && !sorteoQF.error ? sorteoQF.cruces.map((c) => nlTieCuartos(c.cabeza, c.rival)) : null), [sorteoQF]);
-  const rellenarQF = () => { if (!tiesQF) return; const n = {}; tiesQF.forEach((t) => { n[t.id] = generarResultadoAleatorio(); }); setResQF(n); };
-  const qfCompleta = useMemo(() => !!(tiesQF && tiesQF.every((t) => estadoEliminatoria(resQF[t.id]).fase === "resuelto")), [tiesQF, resQF]);
+  const rellenarQF = () => { if (!tiesQF) return; const n = {}; tiesQF.forEach((t) => { n[t.id] = generarResultadoAleatorio(); }); setResQF(n); setEleccionQF({}); };
+  // Ganador de cada cruce: el del marcador si está resuelto; si no, el elegido; si no, null.
+  const ganadoresQF = useMemo(() => {
+    if (!tiesQF) return null;
+    const out = {};
+    tiesQF.forEach((t) => {
+      const porMarcador = nlResolverGanador(t, resQF[t.id]);
+      const elegido = eleccionQF[t.id];
+      const ganador = porMarcador ?? (elegido === t.a.nombre ? t.a : elegido === t.b.nombre ? t.b : null);
+      out[t.id] = ganador ? { ganador, derrotado: ganador.nombre === t.a.nombre ? t.b : t.a, origen: porMarcador ? "marcador" : "eleccion" } : null;
+    });
+    return out;
+  }, [tiesQF, resQF, eleccionQF]);
+  const qfCompleta = useMemo(() => !!(tiesQF && tiesQF.every((t) => ganadoresQF[t.id])), [tiesQF, ganadoresQF]);
   // Bracket fijo (QF1+QF2 → SF1, QF3+QF4 → SF2): confirmado por el Anexo B (Sistema de
   // Competición) del reglamento UEFA 2026/27 — el diagrama de la fase eliminatoria muestra
   // cuartos→semis→final como un único flujo sin sorteo aparte entre cuartos y semis; el
@@ -5010,9 +5034,9 @@ function useNationsLeague() {
   // exacto alimenta cada semifinal, así que se agrupa por orden del sorteo.
   const semis = useMemo(() => {
     if (!qfCompleta) return null;
-    const g = tiesQF.map((t) => nlResolverGanador(t, resQF[t.id]));
+    const g = tiesQF.map((t) => ganadoresQF[t.id].ganador);
     return [{ id: "SF-1", a: g[0], b: g[1] }, { id: "SF-2", a: g[2], b: g[3] }];
-  }, [qfCompleta, tiesQF, resQF]);
+  }, [qfCompleta, tiesQF, ganadoresQF]);
   const cambiarSF = (id, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResSF((p) => ({ ...p, [id]: { ...p[id], [campo]: v } })); };
   const reiniciarSF = (id) => setResSF((p) => { const n = { ...p }; delete n[id]; return n; });
   const rellenarSF = () => { if (!semis) return; const n = {}; semis.forEach((t) => { n[t.id] = generarFinalAleatoria(); }); setResSF(n); };
@@ -5071,7 +5095,7 @@ function useNationsLeague() {
       const tercero = est3P.ganador === "A" ? terceristas.a : terceristas.b;
       const cuarto = est3P.ganador === "A" ? terceristas.b : terceristas.a;
       const subcampeon = finalistas.a.nombre === campeon.nombre ? finalistas.b : finalistas.a;
-      const derrotadosQF = porInterino(tiesQF.map((t) => { const g = nlResolverGanador(t, resQF[t.id]); return g.nombre === t.a.nombre ? t.b : t.a; }));
+      const derrotadosQF = porInterino(tiesQF.map((t) => ganadoresQF[t.id].derrotado));
       banda1_8 = [campeon, subcampeon, tercero, cuarto, ...derrotadosQF];
     }
 
@@ -5095,7 +5119,7 @@ function useNationsLeague() {
 
     const banda41_54 = rankingProvisional.slice(40, 54);
     return [...banda1_8, ...banda9_24, ...banda25_40, ...banda41_54];
-  }, [rankingProvisional, grupos, clasificaciones, campeon, finalistas, terceristas, res3P, qfCompleta, tiesQF, resQF, tiesAB, resAB, tiesBC, resBC]);
+  }, [rankingProvisional, grupos, clasificaciones, campeon, finalistas, terceristas, res3P, qfCompleta, tiesQF, ganadoresQF, tiesAB, resAB, tiesBC, resBC]);
 
   // ---- Repesca Euro 2028 ----
   // 4 plazas para los ganadores de grupo mejor situados en la clasificación general 2026/27
@@ -5121,6 +5145,7 @@ function useNationsLeague() {
     sorteoBC, tiesBC, resBC, sortearBC, confirmarBC, cambiarBC, reiniciarBC, rellenarBC,
     qfEsReal, restaurarQFReal, crucesQFReal,
     finalFourPool, sorteoQF, tiesQF, resQF, sortearQF, confirmarQF, cambiarQF, reiniciarQF, rellenarQF, bloqueadoQF, qfCompleta,
+    eleccionQF, elegirGanadorQF, ganadoresQF,
     semis, resSF, cambiarSF, reiniciarSF, rellenarSF, sfCompleta, finalistas, terceristas,
     res3P, cambiar3P, reiniciar3P, rellenar3P, resFinal, cambiarFinal, reiniciarFinal, rellenarFinalPartido, campeon,
     rankingProvisional, rankingGeneral, ganadoresDeGrupo, yaClasificados, toggleClasificado, repesca,
@@ -5522,7 +5547,8 @@ function NLFinalFourSection({ nl, colores }) {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 10, marginBottom: 16 }}>
             {tiesQF.map((tie) => (
               <NLTieCard key={tie.id} tie={tie} resultado={resQF[tie.id]} onChange={cambiarQF} onReset={reiniciarQF} colores={colores}
-                ganador={nlResolverGanador(tie, resQF[tie.id])} perdedor={null} destinoGanador="Pasa a semifinales"
+                ganador={nl.ganadoresQF?.[tie.id]?.ganador ?? null} perdedor={null}
+                destinoGanador={nl.ganadoresQF?.[tie.id]?.origen === "eleccion" ? "Pasa a semifinales (elegido sin marcador en el simulador EURO 2028)" : "Pasa a semifinales"}
                 notaSede={`${tie.a.nombre} juega la ida en casa; ${tie.b.nombre} (cabeza de serie, ganador de grupo) decide la vuelta en casa.${qfEsReal ? (() => { const f = NL_QF_SORTEO_REAL.find((c) => c.rival === tie.a.nombre && c.cabeza === tie.b.nombre); return f ? ` Ida ${f.ida} · vuelta ${f.vuelta}.` : ""; })() : ""}`} />
             ))}
           </div>
@@ -6594,92 +6620,55 @@ function useEuro2028(nl) {
   }, [nlCompleta, nlGrupos, nlClasificaciones]);
   const rankNL = useMemo(() => (rankingProvisional ? new Map(rankingProvisional.map((e, i) => [e.nombre, i + 1])) : null), [rankingProvisional]);
 
-  // ---- Etapa 3: sorteo. E2: si hay dato real, se usa tal cual. ----
-  // Dos formas de producir el sorteo (automático o manual desde cero) y una
-  // edición única para ambas: mover equipos entre grupos y el "pool" de
-  // equipos sin colocar todavía. `sorteo` es siempre un array de
-  // {id, tamano, equipos} o {error} (fallo del automático) o null.
-  const [sorteo, setSorteo] = useState(EQ_SORTEO_REAL);
-  const [seleccionMovimiento, setSeleccionMovimiento] = useState(null);
-  const origenSorteo = EQ_SORTEO_REAL ? "real" : "simulado";
-  // Cruces de cuartos de la Liga A (los del sorteo real del 20/11/2026 por defecto; comparten estado con
-  // el simulador de Nations League). Alimentan los marcadores "Ganador/Derrotado QFn" del bombo 1.
-  const cuartos = useMemo(
-    () => (nl.sorteoQF && !nl.sorteoQF.error ? nl.sorteoQF.cruces.map((c, i) => ({ id: `QF${i + 1}`, a: c.cabeza.nombre, b: c.rival.nombre })) : null),
-    [nl.sorteoQF]
-  );
-  const firmaCuartos = cuartos ? cuartos.map((c) => `${c.a}|${c.b}`).join(",") : null;
-  // Los cuartos se resuelven al jugarse en la Final a Cuatro (nl.qfCompleta).
-  const resultadosCuartos = useMemo(() => {
-    if (!cuartos || !nl.qfCompleta) return null;
+  // ---- Etapa 3: sorteo real del 6/12/2026, confirmado y no modificable ----
+  const sorteo = EQ_SORTEO_REAL;
+  const origenSorteo = "real";
+  // Los 4 cruces de cuartos de la Liga A tal como los fija el sorteo real (plazas "Ganador/Derrotado QFn"),
+  // con el grupo al que va el ganador y el derrotado. `equipos` conserva el orden de EQ_SORTEO_REAL.
+  const cuartos = useMemo(() => {
+    const porQF = new Map();
+    EQ_SORTEO_REAL.forEach((g) => g.equipos.forEach((e) => {
+      if (!e.placeholder) return;
+      const c = porQF.get(e.qf) ?? { id: e.qf, equipos: e.equipos };
+      c[e.tipoQF === "ganador" ? "grupoGanador" : "grupoDerrotado"] = g.id;
+      porQF.set(e.qf, c);
+    }));
+    return [...porQF.values()].sort((x, y) => x.id.localeCompare(y.id));
+  }, []);
+  // Única fuente de verdad: los cuartos del simulador de Nations League (nl.tiesQF + nl.ganadoresQF).
+  // Cada cruce se busca por sus dos selecciones; si el sorteo de cuartos de la NL no es el real, no se resuelve.
+  const tiePorCuarto = useMemo(() => {
     const out = {};
-    nl.tiesQF.forEach((t, i) => { const g = nlResolverGanador(t, nl.resQF[t.id]); out[cuartos[i].id] = { ganador: g.nombre, derrotado: g.nombre === t.a.nombre ? t.b.nombre : t.a.nombre }; });
+    cuartos.forEach((c) => { out[c.id] = nl.tiesQF?.find((t) => [t.a.nombre, t.b.nombre].sort().join("|") === [...c.equipos].sort().join("|")) ?? null; });
     return out;
-  }, [cuartos, nl.qfCompleta, nl.tiesQF, nl.resQF]);
-  // Si todavía no hay cruces de cuartos (p. ej. la fase de liga se ha simulado y no coincide con el
-  // sorteo real), se sortean aquí: el sorteo de clasificación los necesita.
-  useEffect(() => { if (nlCompleta && !nl.sorteoQF) nl.sortearQF(); }, [nlCompleta, nl.sorteoQF]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setSorteo(EQ_SORTEO_REAL ?? null); setSeleccionMovimiento(null); }, [firmaCuartos]);
-  const entradas = useMemo(
-    () => (rankingProvisional && cuartos ? eqEntradasSorteo(rankingProvisional, cuartos) : null),
-    [rankingProvisional, cuartos]
+  }, [cuartos, nl.tiesQF]);
+  const cuartosReales = cuartos.every((c) => tiePorCuarto[c.id]);
+  // { QF1: { ganador, derrotado } } solo con los cruces ya decididos (por marcador o por elección).
+  const resultadosCuartos = useMemo(() => {
+    const out = {};
+    if (!cuartosReales) return out;
+    cuartos.forEach((c) => { const g = nl.ganadoresQF?.[tiePorCuarto[c.id].id]; if (g) out[c.id] = { ganador: g.ganador.nombre, derrotado: g.derrotado.nombre, origen: g.origen }; });
+    return out;
+  }, [cuartos, cuartosReales, tiePorCuarto, nl.ganadoresQF]);
+  const elegirGanadorCuarto = (qf, nombre) => { const t = tiePorCuarto[qf]; if (t) nl.elegirGanadorQF(t.id, nombre); };
+  const cuartosDecididos = Object.keys(resultadosCuartos).length;
+  const sorteoCompleto = true;
+  // Sorteo con las plazas ya decididas sustituidas por la selección (aunque falten otros cruces).
+  const sorteoParcial = useMemo(
+    () => sorteo.map((g) => ({ ...g, equipos: g.equipos.map((e) => {
+      const real = e.placeholder ? resultadosCuartos[e.qf]?.[e.tipoQF] : null;
+      return real ? { ...e, nombre: real, plaza: e.nombre, placeholder: false } : e;
+    }) })),
+    [sorteo, resultadosCuartos]
   );
-  const entradasPlano = useMemo(() => (entradas ? entradas.flat() : []), [entradas]);
-  const sortear = () => { if (rankingProvisional && cuartos) { setSorteo(eqSortearGrupos(rankingProvisional, cuartos)); setSeleccionMovimiento(null); } };
-  const reiniciarSorteo = () => { setSorteo(EQ_SORTEO_REAL ?? null); setSeleccionMovimiento(null); };
-  // Sorteo manual: arranca con los 12 grupos vacíos (A-F de cuatro, G-L de cinco) y todas las entradas en el "pool".
-  const iniciarSorteoManual = () => {
-    if (!entradas) return;
-    setSorteo(EQ_GRUPOS_IDS.map((id) => ({ id, tamano: EQ_TAMANOS_GRUPO.idsDe4.includes(id) ? 4 : 5, equipos: [] })));
-    setSeleccionMovimiento(null);
-  };
-  const poolSorteo = useMemo(() => {
-    if (!Array.isArray(sorteo) || !entradas) return [];
-    const colocados = new Set(sorteo.flatMap((g) => g.equipos.map((e) => e.nombre)));
-    return entradasPlano.filter((e) => !colocados.has(e.nombre));
-  }, [sorteo, entradas, entradasPlano]);
-  const seleccionarParaMover = (nombre) => setSeleccionMovimiento((p) => (p === nombre ? null : nombre));
-  // Quita una entrada de su grupo y la deja seleccionada, lista para reasignarla con colocarEnGrupo —
-  // así se edita tanto un sorteo automático como uno manual con el mismo mecanismo de dos clics.
-  const quitarDelGrupo = (nombre) => {
-    setSorteo((prev) => (Array.isArray(prev) ? prev.map((g) => ({ ...g, equipos: g.equipos.filter((e) => e.nombre !== nombre) })) : prev));
-    setSeleccionMovimiento(nombre);
-  };
-  // Motivo por el que la entrada seleccionada no podría entrar en un grupo (null = sí puede). Aplica
-  // exactamente las mismas restricciones que el sorteo automático — misma función eqMotivoBloqueo —
-  // evaluadas sobre el grupo ya sin la entrada, para que mover dentro de su propio grupo no se bloquee.
-  const motivoBloqueo = (nombre, gid) => {
-    if (!Array.isArray(sorteo) || !entradas) return "Sorteo no disponible";
-    const entrada = entradasPlano.find((e) => e.nombre === nombre);
-    const grupo = sorteo.find((g) => g.id === gid);
-    if (!entrada || !grupo) return "Grupo no encontrado";
-    return eqMotivoBloqueo(entrada, { ...grupo, equipos: grupo.equipos.filter((e) => e.nombre !== nombre) }, eqContextoRestricciones());
-  };
-  const colocarEnGrupo = (gid) => {
-    if (!seleccionMovimiento || !Array.isArray(sorteo) || !entradas) return;
-    const entrada = entradasPlano.find((e) => e.nombre === seleccionMovimiento);
-    if (!entrada) return;
-    if (motivoBloqueo(seleccionMovimiento, gid)) return; // nunca se construye un sorteo ilegal desde la UI
-    setSorteo((prev) => {
-      const sinEntrada = prev.map((g) => ({ ...g, equipos: g.equipos.filter((e) => e.nombre !== seleccionMovimiento) }));
-      return sinEntrada.map((g) => (g.id === gid ? { ...g, equipos: [...g.equipos, entrada].sort((x, y) => x.bombo - y.bombo) } : g));
-    });
-    setSeleccionMovimiento(null);
-  };
-  const sorteoCompleto = Array.isArray(sorteo) && sorteo.every((g) => g.equipos.length === g.tamano);
-  // Con el sorteo completo y los cuartos jugados, los marcadores pasan a ser las selecciones reales.
+  // Con los 4 cruces decididos, los marcadores pasan a ser las selecciones reales y se habilita la etapa 4.
   const sorteoResuelto = useMemo(
-    () => (sorteoCompleto && rankingProvisional && (sorteo.some((g) => g.equipos.some((e) => e.placeholder)) ? (resultadosCuartos ? eqResolverCuartos(sorteo, resultadosCuartos, rankingProvisional) : null) : sorteo)),
-    [sorteoCompleto, sorteo, rankingProvisional, resultadosCuartos]
+    () => (rankingProvisional && cuartosDecididos === cuartos.length ? eqResolverCuartos(sorteo, resultadosCuartos, rankingProvisional) : null),
+    [rankingProvisional, cuartosDecididos, cuartos.length, sorteo, resultadosCuartos]
   );
   const sorteoListo = !!sorteoResuelto;
-  const pendienteCuartos = sorteoCompleto && !sorteoResuelto;
-  // Etiqueta de una entrada: el marcador se muestra con la selección real cuando ya se conoce.
-  const etiquetaEntrada = (e) => {
-    if (!e.placeholder) return null;
-    const real = resultadosCuartos?.[e.qf]?.[e.tipoQF];
-    return `${e.nombre} (${e.equipos.join(" / ")})${real ? ` → ${real}` : ""}`;
-  };
+  const pendienteCuartos = !sorteoResuelto;
+  const etiquetaEntrada = (e) => (e.placeholder ? `${e.nombre} (${e.equipos.join(" / ")})` : null);
 
   // ---- Etapa 4: fase de grupos de clasificación ----
   const gruposCal = useMemo(
@@ -6687,7 +6676,18 @@ function useEuro2028(nl) {
     [sorteoResuelto, sorteoListo, sorteo]
   );
   const [resClasif, setResClasif] = useState(EQ_RESULTADOS_REALES_PARCIALES);
-  useEffect(() => { setResClasif(EQ_RESULTADOS_REALES_PARCIALES); }, [sorteoResuelto]);
+  // Si cambia (o se borra) el ganador de un cruce, se borran los resultados no reales de sus dos grupos:
+  // no puede quedar ningún resultado de la selección anterior. Los demás grupos conservan los suyos.
+  const firmaPorCuarto = cuartos.map((c) => `${c.id}:${resultadosCuartos[c.id]?.ganador ?? ""}`).join(",");
+  const firmaAnterior = useRef(firmaPorCuarto);
+  useEffect(() => {
+    const antes = new Map(firmaAnterior.current.split(",").map((x) => x.split(":")));
+    firmaAnterior.current = firmaPorCuarto;
+    const grupos = new Set();
+    cuartos.forEach((c) => { if ((antes.get(c.id) ?? "") !== (resultadosCuartos[c.id]?.ganador ?? "")) { grupos.add(c.grupoGanador); grupos.add(c.grupoDerrotado); } });
+    if (!grupos.size) return;
+    setResClasif((p) => Object.fromEntries(Object.entries(p).filter(([clave]) => clave in EQ_RESULTADOS_REALES_PARCIALES || !grupos.has(clave.split("|")[0]))));
+  }, [firmaPorCuarto]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambiarClasif = (clave, campo, raw) => { const v = validar(raw); if (v === "INVALIDO") return; setResClasif((p) => ({ ...p, [clave]: { ...p[clave], [campo]: v } })); };
   const reiniciarPartidoClasif = (clave) => setResClasif((p) => { const n = { ...p }; delete n[clave]; return n; });
   const rellenarClasif = (partidos) => setResClasif((p) => { const n = { ...p }; partidos.forEach((m) => { if (!n[m.clave]) n[m.clave] = { gl: rnd5(), gv: rnd5() }; }); return n; });
@@ -6737,13 +6737,12 @@ function useEuro2028(nl) {
     [directos20, plazasAnfitrion, repescaGanadores]
   );
 
-  const reiniciarTodo = () => { nl.reiniciarTodo(); setSorteo(EQ_SORTEO_REAL ?? null); setSeleccionMovimiento(null); setResClasif(EQ_RESULTADOS_REALES_PARCIALES); setRepescaGanadores(null); };
+  const reiniciarTodo = () => { nl.reiniciarTodo(); nl.restaurarQFReal(); setResClasif(EQ_RESULTADOS_REALES_PARCIALES); setRepescaGanadores(null); };
 
   return {
     nl, nlGrupos, resNL, rellenarNL: nl.rellenarTodo, reiniciarNL: nl.reiniciarTodo, nlClasificaciones, nlCompleta,
     rankingProvisional, origenRanking, origenSorteo,
-    sorteo, sortear, reiniciarSorteo, iniciarSorteoManual, sorteoListo, sorteoCompleto, pendienteCuartos, cuartos, resultadosCuartos, etiquetaEntrada,
-    poolSorteo, seleccionMovimiento, seleccionarParaMover, quitarDelGrupo, colocarEnGrupo, motivoBloqueo,
+    sorteo, sorteoParcial, sorteoListo, sorteoCompleto, pendienteCuartos, cuartos, cuartosReales, resultadosCuartos, cuartosDecididos, elegirGanadorCuarto, etiquetaEntrada,
     gruposCal, resClasif, cambiarClasif, reiniciarPartidoClasif, rellenarClasif, rellenarTodoClasif, tablas, quintos, clasifCompleta,
     rankingGeneral, directos20, plazasAnfitrion,
     repescaPool, repescaGanadores, simularRepesca,
@@ -6946,110 +6945,73 @@ function EQEtapa2Ranking({ eq, colores }) {
 }
 
 function EQEtapa3Sorteo({ eq, colores }) {
-  const [editando, setEditando] = useState(false);
-  const hayGrupos = Array.isArray(eq.sorteo);
-  const chipEstilo = (nombre, enPool) => ({
-    display: "inline-flex", alignItems: "center", gap: 4,
-    background: eq.seleccionMovimiento === nombre ? `${colores.acento}44` : enPool ? colores.inputBg : "transparent",
-    border: eq.seleccionMovimiento === nombre ? `1px solid ${colores.acento}` : enPool ? `1px solid ${colores.borde}` : "1px solid transparent",
-    color: colores.texto, borderRadius: 6, padding: "2px 6px", fontSize: 11, cursor: editando ? "pointer" : "default",
+  const boton = (activo) => ({
+    background: activo ? colores.acento : "none", color: activo ? "#0B1420" : colores.texto,
+    border: `1px solid ${activo ? colores.acento : colores.borde}`, borderRadius: 8, padding: "6px 10px",
+    fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4,
   });
   return (
     <div style={{ background: colores.tarjeta, border: `1px solid ${colores.borde}`, borderRadius: 12, padding: "16px 18px", marginBottom: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
-        <div>
-          <span style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 16 }}>Etapa 3 · Sorteo de los 12 grupos</span>
-          {eq.origenSorteo === "simulado" && <Supuesto colores={colores}>SORTEO SIMULADO · PROCEDIMIENTO OFICIAL</Supuesto>}
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button disabled={!eq.cuartos} onClick={eq.sortear}
-            style={{ background: eq.cuartos ? colores.acento : colores.borde, color: "#0B1420", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 12, fontWeight: 700, cursor: eq.cuartos ? "pointer" : "not-allowed" }}>
-            {hayGrupos ? "🎲 Repetir sorteo" : "🎲 Sortear grupos"}
-          </button>
-          <button disabled={!eq.cuartos} onClick={() => { eq.iniciarSorteoManual(); setEditando(true); }}
-            style={{ background: "none", color: eq.cuartos ? colores.texto : colores.textoSuave, border: `1px solid ${colores.borde}`, borderRadius: 8, padding: "8px 16px", fontSize: 12, fontWeight: 700, cursor: eq.cuartos ? "pointer" : "not-allowed" }}>
-            ✋ Sorteo manual
-          </button>
-          {hayGrupos && (
-            <button onClick={() => setEditando((v) => !v)}
-              style={{ background: editando ? colores.acento : "none", color: editando ? "#0B1420" : colores.texto, border: `1px solid ${colores.acento}`, borderRadius: 8, padding: "8px 16px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
-              {editando ? "✓ Terminar edición" : "✏️ Editar sorteo"}
-            </button>
-          )}
-        </div>
+      <div style={{ fontFamily: "'Oswald', sans-serif", color: colores.acento, fontSize: 16, marginBottom: 8 }}>Etapa 3 · Grupos del sorteo (6/12/2026)</div>
+      <div style={{ color: colores.textoSuave, fontSize: 11, marginBottom: 10 }}>
+        Sorteo real del 6/12/2026 en Belfast: los 12 grupos están confirmados y no se pueden modificar (A-F de cuatro, G-L de cinco).
+        Las ocho plazas de los cuartos de final de la Liga A de la Nations League (marzo de 2027) se completan al elegir quién pasa en cada cruce.
       </div>
-      <div style={{ color: colores.textoSuave, fontSize: 11, marginBottom: 8 }}>
-        Procedimiento oficial de la UEFA (sorteo real: 6/12/2026, Belfast): cinco bombos por el ranking provisional NL, grupos A-F de
-        cuatro y G-L de cinco, un equipo por bombo y grupo, y colocación en el primer grupo alfabético disponible. Los ganadores de los
-        cuartos de la Liga A solo caen en grupos de cuatro; cada cruce de cuartos entra como "Ganador QFn" y "Derrotado QFn" y se sustituye
-        por la selección real cuando se juegan los cuartos. Un grupo de cinco admite como máximo un equipo de los play-offs NL o un derrotado.
-        Restricciones: anfitriones e Irlanda del Norte separados, 5 emparejamientos prohibidos, máximo 2 selecciones con riesgo de invierno
-        y máximo 1 par de viaje excesivo por grupo.
-        {editando && " Modo edición: pulsa una entrada para seleccionarla y luego el grupo de destino. Se aplican las mismas restricciones que en el sorteo automático: los grupos que las incumplirían aparecen atenuados con el motivo y no admiten la entrada. El botón × la manda de vuelta al pool."}
-      </div>
-      {!eq.cuartos && <div style={{ color: colores.alerta, fontSize: 12, marginBottom: 8 }}>Pendiente: faltan los cruces de cuartos de la Liga A (se cargan al completar la fase de liga NL).</div>}
-      {eq.pendienteCuartos && (
-        <div style={{ border: `1px dashed ${colores.acento}`, borderRadius: 8, padding: "8px 10px", marginBottom: 10, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ color: colores.textoSuave, fontSize: 12 }}>Sorteo completo. Para pasar a la fase de grupos hay que jugar los cuartos de la Liga A (marzo de 2027): los marcadores se sustituyen por las selecciones reales.</span>
-          <BotonAleatorio onClick={eq.nl.rellenarQF} label="Simular cuartos NL" colores={colores} />
+      <div style={{ border: `1px dashed ${colores.acento}`, borderRadius: 8, padding: "10px 12px", marginBottom: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+          <span style={{ color: colores.texto, fontSize: 13, fontWeight: 700 }}>¿Quién pasa en los cuartos de la Liga A? ({eq.cuartosDecididos}/{eq.cuartos.length})</span>
+          {eq.cuartosReales && <BotonAleatorio onClick={eq.nl.rellenarQF} label="Simular cuartos NL" colores={colores} />}
         </div>
-      )}
-      {editando && eq.poolSorteo.length > 0 && (
-        <div style={{ border: `1px dashed ${colores.borde}`, borderRadius: 8, padding: "8px 10px", marginBottom: 10 }}>
-          <div style={{ color: colores.textoSuave, fontSize: 10, marginBottom: 4 }}>Sin asignar ({eq.poolSorteo.length}):</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-            {eq.poolSorteo.map((e) => (
-              <span key={e.nombre} style={chipEstilo(e.nombre, true)} onClick={() => eq.seleccionarParaMover(e.nombre)}>
-                {e.placeholder ? eq.etiquetaEntrada(e) : <ConBandera nombre={e.nombre} />}
-              </span>
-            ))}
+        {!eq.cuartosReales ? (
+          <div style={{ color: colores.alerta, fontSize: 12, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <span>Los cruces de cuartos del simulador de la Nations League no son los del sorteo real.</span>
+            {eq.nl.crucesQFReal && <button onClick={eq.nl.restaurarQFReal} style={boton(false)}>↩ Restaurar cuartos reales</button>}
           </div>
-        </div>
-      )}
-      {hayGrupos && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 8 }}>
-          {eq.sorteo.map((g) => {
-            // Toda la tarjeta del grupo es zona de destino mientras haya un
-            // equipo seleccionado y las restricciones lo permitan: pulsar en
-            // cualquier punto de ella (no solo en el título) coloca el equipo.
-            // Los grupos que violarían una restricción se marcan y no aceptan
-            // el clic, así que desde la UI no se puede armar un sorteo ilegal.
-            const seleccion = editando ? eq.seleccionMovimiento : null;
-            const motivo = seleccion ? eq.motivoBloqueo(seleccion, g.id) : null;
-            const admite = !!seleccion && !motivo;
-            const bloqueado = !!seleccion && !!motivo;
-            return (
-              <div key={g.id}
-                onClick={admite ? () => eq.colocarEnGrupo(g.id) : undefined}
-                title={bloqueado ? motivo : undefined}
-                style={{
-                  border: `1px ${admite ? "dashed" : "solid"} ${admite ? colores.acento : bloqueado ? `${colores.alerta}66` : colores.borde}`,
-                  background: admite ? `${colores.acento}11` : "transparent",
-                  opacity: bloqueado ? 0.55 : 1,
-                  borderRadius: 8, padding: "8px 10px", cursor: admite ? "pointer" : bloqueado ? "not-allowed" : "default", minHeight: 40,
-                }}>
-                <div style={{ color: colores.acento, fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
-                  Grupo {g.id} ({g.equipos.length}/{g.tamano})
-                  {admite && <span style={{ color: colores.textoSuave, fontWeight: 400 }}> · pulsa para colocar</span>}
-                  {bloqueado && <span style={{ color: colores.alerta, fontWeight: 400, fontSize: 10 }}> · {motivo}</span>}
-                </div>
-                {g.equipos.map((e) => (
-                  <div key={e.nombre} style={{ ...chipEstilo(e.nombre, false), display: "flex", justifyContent: "space-between", width: "100%" }}>
-                    <span onClick={editando ? (ev) => { ev.stopPropagation(); eq.seleccionarParaMover(e.nombre); } : undefined} style={{ color: colores.texto }}>
-                      {e.placeholder ? eq.etiquetaEntrada(e) : <ConBandera nombre={e.nombre} />}
-                    </span>
-                    {editando && (
-                      <button onClick={(ev) => { ev.stopPropagation(); eq.quitarDelGrupo(e.nombre); }} title="Quitar del grupo"
-                        style={{ background: "none", border: "none", color: colores.textoSuave, fontSize: 11, cursor: "pointer", padding: "0 0 0 4px" }}>×</button>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(250px, 100%), 1fr))", gap: 8 }}>
+            {eq.cuartos.map((c) => {
+              const r = eq.resultadosCuartos[c.id];
+              return (
+                <div key={c.id} data-eq-cuarto={c.id} style={{ border: `1px solid ${colores.borde}`, borderRadius: 8, padding: "8px 10px", minWidth: 0 }}>
+                  <div style={{ color: colores.textoSuave, fontSize: 11, marginBottom: 6 }}>
+                    {c.id} · ganador al grupo {c.grupoGanador}, derrotado al grupo {c.grupoDerrotado}
+                  </div>
+                  <div role="radiogroup" aria-label={`Ganador ${c.id}`} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {c.equipos.map((nombre) => (
+                      <button key={nombre} role="radio" aria-checked={r?.ganador === nombre} onClick={() => eq.elegirGanadorCuarto(c.id, nombre)} style={boton(r?.ganador === nombre)}>
+                        <ConBandera nombre={nombre} />
+                      </button>
+                    ))}
+                    {r && (
+                      <button onClick={() => eq.elegirGanadorCuarto(c.id, null)} title="Borrar la elección" aria-label={`Borrar la elección de ${c.id}`}
+                        style={{ ...boton(false), color: colores.textoSuave }}>×</button>
                     )}
                   </div>
-                ))}
+                  {r?.origen === "marcador" && <div style={{ color: colores.textoSuave, fontSize: 10, marginTop: 4 }}>Según el marcador del simulador de la Nations League.</div>}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {eq.pendienteCuartos && eq.cuartosReales && (
+          <div style={{ color: colores.textoSuave, fontSize: 11, marginTop: 8 }}>
+            Elige los cuatro cruces para pasar a la fase de grupos con el calendario oficial.
+          </div>
+        )}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(220px, 100%), 1fr))", gap: 8 }}>
+        {eq.sorteoParcial.map((g) => (
+          <div key={g.id} data-eq-sorteo-grupo={g.id} style={{ border: `1px solid ${colores.borde}`, borderRadius: 8, padding: "8px 10px", minWidth: 0 }}>
+            <div style={{ color: colores.acento, fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Grupo {g.id}</div>
+            {g.equipos.map((e) => (
+              <div key={e.plaza ?? e.nombre} style={{ color: colores.texto, fontSize: 11, padding: "2px 0", overflowWrap: "break-word" }}>
+                {e.placeholder ? <span style={{ color: colores.textoSuave }}>{eq.etiquetaEntrada(e)}</span> : <ConBandera nombre={e.nombre} />}
+                {e.plaza && <span style={{ color: colores.textoSuave, fontSize: 10 }}> · {e.plaza}</span>}
               </div>
-            );
-          })}
-        </div>
-      )}
-      {eq.sorteo?.error && <div style={{ color: colores.alerta, fontSize: 12 }}>{eq.sorteo.error}</div>}
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -7136,7 +7098,7 @@ function SimuladorEuro2028Page({ eq }) {
   const c = TEMA_EQ;
   useDocumentMeta({
     title: "Simulador de la clasificación para la EURO 2028 · Modo Competición",
-    description: "Simula la clasificación para la EURO 2028 etapa a etapa: fase de liga de la Nations League, ranking provisional, sorteo de los 12 grupos, fase de grupos y repesca de marzo de 2028.",
+    description: "Simula la clasificación para la EURO 2028 etapa a etapa: fase de liga de la Nations League, ranking provisional, los 12 grupos del sorteo real, fase de grupos y repesca de marzo de 2028.",
   });
   return (
     <div style={{ minHeight: "100vh", background: c.fondo, fontFamily: "'Inter', sans-serif" }}>
@@ -7153,7 +7115,7 @@ function SimuladorEuro2028Page({ eq }) {
         <p style={{ color: c.textoSuave, fontSize: 13, lineHeight: 1.6, maxWidth: 700, marginBottom: 6 }}>
           54 selecciones, 12 grupos (6 de cinco + 6 de cuatro), 20 clasificados directos + hasta 2 plazas de anfitrión +
           repesca de marzo de 2028 hasta completar 24. Los anfitriones (Inglaterra, Escocia, Gales, República de Irlanda)
-          no tienen plaza automática. El sorteo de grupos sigue el procedimiento oficial publicado por la UEFA (sorteo real: 6/12/2026);
+          no tienen plaza automática. Los grupos son los del sorteo real del 6/12/2026 (Belfast), sin posibilidad de modificarlos;
           estado de datos a 22/11/2026 — todo lo marcado <Supuesto colores={c} /> es un valor por defecto configurable, no un dato oficial de la UEFA.
         </p>
         <div style={{ marginBottom: 16 }}>
