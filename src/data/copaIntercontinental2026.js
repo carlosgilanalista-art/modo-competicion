@@ -60,7 +60,7 @@ export const PARTIDOS = [
     id: "P3", nombre: "Derbi de las Américas",
     enfrentamiento: "Toluca (CONCACAF) vs campeón de la Libertadores (CONMEBOL)",
     a: { tipo: "equipo", id: "toluca" }, b: { tipo: "plaza", plaza: "conmebol" },
-    fecha: "2026-12-09", sede: "Estadio Jassim bin Hamad, Doha (Catar)", sedeNeutral: true, real: null,
+    fecha: "2026-12-09", sede: "Estadio Jassim bin Hamad, Doha (Catar)", sedeNeutral: true, real: { gA: 1, gB: 2 },
   },
   {
     id: "P4", nombre: "Copa Challenger",

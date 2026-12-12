@@ -1550,7 +1550,30 @@ const UCL_RESULTADOS_JORNADA5_REAL = {
   "Lille|Bayern de Múnich": { gl: 2, gv: 1 },
   "Shakhtar Donetsk|Fenerbahçe": { gl: 0, gv: 1 },
 };
-const UCL_RESULTADOS_REAL = { ...UCL_RESULTADOS_JORNADA1_REAL, ...UCL_RESULTADOS_JORNADA2_REAL, ...UCL_RESULTADOS_JORNADA3_REAL, ...UCL_RESULTADOS_JORNADA4_REAL, ...UCL_RESULTADOS_JORNADA5_REAL };
+// Resultados reales de la Jornada 6 de la fase de liga UCL 2026/27, jugada el
+// 8-9 de diciembre de 2026 (fuente: uefa.com, consultada el 12/12/2026 desde el Project técnico).
+// 18 de 18, exactamente los que UCL_JORNADA_REAL marca como jornada 6 (verificado por script).
+const UCL_RESULTADOS_JORNADA6_REAL = {
+  "Viking|Feyenoord": { gl: 3, gv: 2 },
+  "Villarreal|Sabah": { gl: 4, gv: 2 },
+  "AEK Atenas|Galatasaray": { gl: 3, gv: 3 },
+  "Roma|Sporting CP": { gl: 0, gv: 0 },
+  "Aston Villa|Paris Saint-Germain": { gl: 1, gv: 1 },
+  "Barcelona|Manchester City": { gl: 2, gv: 1 },
+  "Bayern de Múnich|Slavia Praga": { gl: 3, gv: 5 },
+  "Manchester United|RB Leipzig": { gl: 1, gv: 1 },
+  "Napoli|Club Brugge": { gl: 2, gv: 1 },
+  "Real Betis|Como": { gl: 0, gv: 0 },
+  "Slovan Bratislava|Shakhtar Donetsk": { gl: 0, gv: 3 },
+  "Arsenal|Real Madrid": { gl: 2, gv: 4 },
+  "Borussia Dortmund|Inter": { gl: 2, gv: 1 },
+  "LASK Linz|Fenerbahçe": { gl: 2, gv: 2 },
+  "Liverpool|Porto": { gl: 1, gv: 2 },
+  "Lens|Bodø/Glimt": { gl: 4, gv: 0 },
+  "PSV Eindhoven|Atlético de Madrid": { gl: 1, gv: 1 },
+  "VfB Stuttgart|Lille": { gl: 0, gv: 1 },
+};
+const UCL_RESULTADOS_REAL = { ...UCL_RESULTADOS_JORNADA1_REAL, ...UCL_RESULTADOS_JORNADA2_REAL, ...UCL_RESULTADOS_JORNADA3_REAL, ...UCL_RESULTADOS_JORNADA4_REAL, ...UCL_RESULTADOS_JORNADA5_REAL, ...UCL_RESULTADOS_JORNADA6_REAL };
 
 // Sorteo real (no simulado) de la fase de liga de la Europa League 2026/27.
 // A diferencia de la Champions, el reparto de bombos NO se pudo derivar del
@@ -1910,7 +1933,30 @@ const UEL_RESULTADOS_JORNADA5_REAL = {
   "NEC Nijmegen|Rennes": { gl: 3, gv: 1 },
   "OFI Creta|Anderlecht": { gl: 1, gv: 3 },
 };
-const UEL_RESULTADOS_REAL = { ...UEL_RESULTADOS_JORNADA1_REAL, ...UEL_RESULTADOS_JORNADA2_REAL, ...UEL_RESULTADOS_JORNADA3_REAL, ...UEL_RESULTADOS_JORNADA4_REAL, ...UEL_RESULTADOS_JORNADA5_REAL };
+// Resultados reales de la Jornada 6 de la fase de liga UEL 2026/27, jugada el
+// jueves 10 de diciembre de 2026 (fuente: uefa.com, consultada el 12/12/2026 desde el Project técnico).
+// 18 de 18, exactamente los que UEL_JORNADA_REAL marca como jornada 6 (verificado por script).
+const UEL_RESULTADOS_JORNADA6_REAL = {
+  "AZ Alkmaar|Sturm Graz": { gl: 1, gv: 0 },
+  "Ararat-Armenia|NEC Nijmegen": { gl: 2, gv: 3 },
+  "Hapoel Beer-Sheva|Juventus": { gl: 1, gv: 5 },
+  "Jagiellonia Białystok|Crystal Palace": { gl: 2, gv: 2 },
+  "Marsella|Celta de Vigo": { gl: 1, gv: 1 },
+  "Omonoia|Celtic": { gl: 2, gv: 3 },
+  "Anderlecht|TSG Hoffenheim": { gl: 1, gv: 4 },
+  "Rennes|GNK Dinamo": { gl: 2, gv: 1 },
+  "Celje|Olympiakos": { gl: 1, gv: 1 },
+  "Milan|Sunderland": { gl: 3, gv: 0 },
+  "Bournemouth|Viktoria Plzeň": { gl: 2, gv: 3 },
+  "Bayer Leverkusen|Beşiktaş": { gl: 4, gv: 0 },
+  "Salzburgo|Sparta Praga": { gl: 1, gv: 0 },
+  "Lech Poznań|Ferencváros": { gl: 2, gv: 1 },
+  "Lyon|Union Saint-Gilloise": { gl: 2, gv: 2 },
+  "Levski Sofia|Lillestrøm": { gl: 3, gv: 3 },
+  "Real Sociedad|Torreense": { gl: 3, gv: 2 },
+  "Benfica|OFI Creta": { gl: 6, gv: 1 },
+};
+const UEL_RESULTADOS_REAL = { ...UEL_RESULTADOS_JORNADA1_REAL, ...UEL_RESULTADOS_JORNADA2_REAL, ...UEL_RESULTADOS_JORNADA3_REAL, ...UEL_RESULTADOS_JORNADA4_REAL, ...UEL_RESULTADOS_JORNADA5_REAL, ...UEL_RESULTADOS_JORNADA6_REAL };
 
 // Sorteo real (no simulado) de la fase de liga de la Conference League 2026/27.
 // Mismo motivo que en Europa League: los 6 bombos de 6 (UECL_POT_REAL) y los
@@ -2200,7 +2246,30 @@ const UECL_RESULTADOS_JORNADA4_REAL = {
   "Inter Escaldes|Copenhagen": { gl: 2, gv: 0 },
   "CSKA Sofia|Trabzonspor": { gl: 1, gv: 2 },
 };
-const UECL_RESULTADOS_REAL = { ...UECL_RESULTADOS_JORNADA1_REAL, ...UECL_RESULTADOS_JORNADA2_REAL, ...UECL_RESULTADOS_JORNADA3_REAL, ...UECL_RESULTADOS_JORNADA4_REAL };
+// Resultados reales de la Jornada 5 de la fase de liga UECL 2026/27, jugada el
+// jueves 10 de diciembre de 2026 (fuente: uefa.com, consultada el 12/12/2026 desde el Project técnico).
+// 18 de 18, exactamente los que UECL_JORNADA_REAL marca como jornada 5 (verificado por script).
+const UECL_RESULTADOS_JORNADA5_REAL = {
+  "Kairat Almaty|Universitatea Craiova": { gl: 0, gv: 3 },
+  "Copenhagen|Lugano": { gl: 1, gv: 1 },
+  "Iberia Tbilisi|Crvena Zvezda": { gl: 0, gv: 1 },
+  "Getafe|Inter Escaldes": { gl: 4, gv: 1 },
+  "KuPS Kuopio|CSKA Sofia": { gl: 0, gv: 1 },
+  "Lincoln Red Imps|Midtjylland": { gl: 0, gv: 4 },
+  "Riga|Atalanta": { gl: 1, gv: 6 },
+  "Friburgo|Panathinaikos": { gl: 2, gv: 1 },
+  "Brann|Braga": { gl: 1, gv: 0 },
+  "Trabzonspor|Jablonec": { gl: 2, gv: 0 },
+  "Aarhus|Twente": { gl: 1, gv: 0 },
+  "Brighton & Hove Albion|Mónaco": { gl: 2, gv: 2 },
+  "Thun|Gent": { gl: 2, gv: 3 },
+  "Hearts|Borac": { gl: 1, gv: 0 },
+  "Hajduk Split|Nordsjælland": { gl: 0, gv: 4 },
+  "Sint-Truidense|Ajax": { gl: 2, gv: 0 },
+  "Egnatia|Kauno Žalgiris": { gl: 3, gv: 1 },
+  "Mjällby|Pafos": { gl: 0, gv: 1 },
+};
+const UECL_RESULTADOS_REAL = { ...UECL_RESULTADOS_JORNADA1_REAL, ...UECL_RESULTADOS_JORNADA2_REAL, ...UECL_RESULTADOS_JORNADA3_REAL, ...UECL_RESULTADOS_JORNADA4_REAL, ...UECL_RESULTADOS_JORNADA5_REAL };
 
 // ---- Edición tras el sorteo: intercambio de visitantes entre dos partidos ----
 // Intercambiar los visitantes de dos partidos del mismo "bloque" (mismo bombo
@@ -7601,7 +7670,7 @@ function calcularCopa(simulados, seleccionConmebol) {
   // base[pid]: ganador del partido real tal como está confirmado (sin ediciones aguas arriba).
   const base = {};
   const ref = (r) => r.tipo === "equipo" ? r.id : r.tipo === "ganador" ? out[r.partido].ganador : plazaConmebolId(seleccionConmebol);
-  const refBase = (r) => r.tipo === "equipo" ? r.id : r.tipo === "ganador" ? base[r.partido] || null : null;
+  const refBase = (r) => r.tipo === "equipo" ? r.id : r.tipo === "ganador" ? base[r.partido] || null : plazaConmebolId(seleccionConmebol);
   PARTIDOS.forEach((p) => {
     const a = ref(p.a), b = ref(p.b);
     const baseA = refBase(p.a), baseB = refBase(p.b);
