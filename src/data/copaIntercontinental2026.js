@@ -66,12 +66,12 @@ export const PARTIDOS = [
     id: "P4", nombre: "Copa Challenger",
     enfrentamiento: "Vencedor del partido 2 vs vencedor del partido 3",
     a: { tipo: "ganador", partido: "P2" }, b: { tipo: "ganador", partido: "P3" },
-    fecha: "2026-12-12", sede: "Estadio Jassim bin Hamad, Doha (Catar)", sedeNeutral: true, real: null,
+    fecha: "2026-12-12", sede: "Estadio Jassim bin Hamad, Doha (Catar)", sedeNeutral: true, real: { gA: 0, gB: 0, etA: 0, etB: 0, penA: 5, penB: 4 }, // Mamelodi Sundowns 0-0 Palmeiras (120'), pen. 5-4; fuente: prensa, confirmado por Carlos 18/12
   },
   {
     id: "P5", nombre: "Final",
     enfrentamiento: "PSG vs vencedor del partido 4",
     a: { tipo: "equipo", id: "psg" }, b: { tipo: "ganador", partido: "P4" },
-    fecha: "2026-12-16", sede: "Estadio Ahmad bin Ali, Al Rayyan (Catar)", sedeNeutral: true, real: null,
+    fecha: "2026-12-16", sede: "Estadio Ahmad bin Ali, Al Rayyan (Catar)", sedeNeutral: true, real: { gA: 2, gB: 0 }, // PSG 2-0 Mamelodi Sundowns; fuente: prensa, confirmado por Carlos 18/12
   },
 ];

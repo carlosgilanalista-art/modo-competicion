@@ -90,7 +90,7 @@ const FILAS_CUADRO = PARTIDOS.map((p) => [
 export default function ArticuloCopaIntercontinental() {
   useDocumentMeta({
     title: "Seis equipos, cinco partidos: así funciona la Copa Intercontinental FIFA 2026 · Modo Competición",
-    description: "Copa Intercontinental FIFA 2026: 6 equipos, 5 partidos y eliminatoria única. El PSG espera en la final. Cuadro, resultados, fechas y sedes.",
+    description: "Copa Intercontinental FIFA 2026: 6 equipos, 5 partidos y eliminatoria única. El PSG ganó la final (2-0 al Mamelodi Sundowns). Cuadro, resultados, fechas y sedes.",
   });
 
   return (
@@ -110,7 +110,7 @@ export default function ArticuloCopaIntercontinental() {
             Seis equipos, cinco partidos: así funciona la Copa Intercontinental FIFA 2026
           </h1>
           <p style={{ color: C.texto, fontSize: 16, lineHeight: 1.7, margin: 0, fontWeight: 500 }}>
-            Seis campeones continentales, un cuadro en escalera, partido único en cada ronda y un PSG que espera en la final sin haber jugado. Te lo desmontamos pieza a pieza.
+            Seis campeones continentales, un cuadro en escalera, partido único en cada ronda y un PSG que esperaba en la final. Campeón: el PSG, que ganó 2-0 al Mamelodi Sundowns. Te lo desmontamos pieza a pieza.
           </p>
         </div>
 
@@ -158,9 +158,12 @@ export default function ArticuloCopaIntercontinental() {
           <Lista>
             <li><B>Play-off Copa África-Asia-Pacífico (26/08, Yeda):</B> Al-Ahli 1-0 Auckland FC. Gol de Abu Al Shamat en el 63', con asistencia de Spertsyan, en el Alinma Stadium. El Auckland FC acabó con diez por la roja directa a Cosgrove en los minutos finales. Sin prórroga.</li>
             <li><B>Copa África-Asia-Pacífico (19/09, Pretoria):</B> Mamelodi Sundowns 2-1 Al-Ahli. Nuno Santos adelantó a los Sundowns en el 17', un autogol de Ronwen Williams igualó en el 19' y Santos marcó de nuevo en el 80'. Sin prórroga.</li>
+            <li><B>Derbi de las Américas (09/12, Doha):</B> Toluca 1-2 Palmeiras, en los 90 minutos.</li>
+            <li><B>Copa Challenger (12/12, Doha):</B> Mamelodi Sundowns 0-0 Palmeiras tras la prórroga; los Sundowns ganaron la tanda de penaltis por 5-4 y pasaron a la final.</li>
+            <li><B>Final (16/12, Al Rayyan):</B> PSG 2-0 Mamelodi Sundowns. El PSG revalida el título.</li>
           </Lista>
           <P>
-            Los tres últimos partidos se juegan en Catar: el Derbi de las Américas el 09/12 y la Copa Challenger el 12/12, ambos en el Estadio Jassim bin Hamad de Doha, y la Final el 16/12 en el Estadio Ahmad bin Ali de Al Rayyan.
+            Los tres últimos partidos se jugaron en Catar: el Derbi de las Américas el 09/12 y la Copa Challenger el 12/12, ambos en el Estadio Jassim bin Hamad de Doha, y la Final el 16/12 en el Estadio Ahmad bin Ali de Al Rayyan. Los resultados de la Copa Challenger y de la final proceden de la prensa y están pendientes de contrastar con la FIFA.
           </P>
         </Seccion>
 
@@ -173,15 +176,10 @@ export default function ArticuloCopaIntercontinental() {
           </P>
         </Seccion>
 
-        <Seccion etiqueta="06" titulo="Lo que viene">
-          <Lista>
-            <li>09/12: Derbi de las Américas, Toluca contra el Palmeiras (Doha).</li>
-            <li>12/12: Copa Challenger entre el Mamelodi Sundowns y el vencedor del Derbi (Doha).</li>
-            <li>16/12: Final del PSG contra el vencedor de la Copa Challenger (Al Rayyan).</li>
-          </Lista>
-          <p style={{ color: C.textoSuave, fontSize: 15, lineHeight: 1.75, margin: "0 0 14px", maxWidth: 720, fontStyle: "italic" }}>
-            En Modo Competición seguiremos la competición y actualizaremos este explicativo con cada partido.
-          </p>
+        <Seccion etiqueta="06" titulo="Cómo acabó">
+          <P>
+            El PSG se proclamó campeón al vencer 2-0 al Mamelodi Sundowns en la final del 16/12. Los Sundowns llegaron a ella tras eliminar al Palmeiras, campeón de la Libertadores, en los penaltis (5-4) en la Copa Challenger. La competición ha terminado: este explicativo queda como registro del torneo.
+          </P>
         </Seccion>
 
         <footer style={{ borderTop: `1px solid ${C.borde}`, paddingTop: 16, color: "#5A6678", fontSize: 11, lineHeight: 1.6 }}>

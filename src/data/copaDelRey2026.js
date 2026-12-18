@@ -492,12 +492,44 @@ export const R3_SORTEO_REAL = [
   { id: "R3-15", a: "R2-25", b: "R2-02" }, // Granada CF – Athletic Club
   { id: "R3-16", a: "R2-06", b: "EQ:real-madrid" }, // Real Ávila CF – Real Madrid
 ];
-export const R4_SORTEO_REAL = null;
+// Octavos: sorteo real del 18/12/2026 (RFEF, cuadro oficial leído de la imagen pasada por Carlos), 8 cruces a partido único el 5, 6 y 7/01/2027.
+// Slots: ids de los cruces de dieciseisavos (ganador real). a = equipo de la izquierda del cuadro (local si es de inferior categoría
+// o, a igual categoría, el de la primera bola). Los ids R4-01 a R4-08 siguen el orden del cuadro oficial (🔴: no consta como orden de las bolas).
+export const R4_SORTEO_REAL = [
+  { id: "R4-01", a: "R3-09", b: "R3-12" }, // CF Rayo Majadahonda – Atlético de Madrid
+  { id: "R4-02", a: "R3-02", b: "R3-16" }, // CE Europa – Real Madrid
+  { id: "R4-03", a: "R3-03", b: "R3-08" }, // Antequera CF – Real Sociedad
+  { id: "R4-04", a: "R3-13", b: "R3-05" }, // Real Sporting de Gijón – FC Barcelona
+  { id: "R4-05", a: "R3-14", b: "R3-04" }, // CD Tenerife – Sevilla FC
+  { id: "R4-06", a: "R3-06", b: "R3-01" }, // CD Castellón – Real Betis
+  { id: "R4-07", a: "R3-11", b: "R3-07" }, // Valencia CF – Deportivo Alavés
+  { id: "R4-08", a: "R3-15", b: "R3-10" }, // Athletic Club – RC Deportivo
+];
 export const R5_SORTEO_REAL = null;
 export const SF_SORTEO_REAL = null;
 
 // Resultados reales por ronda, clave `local|visitante` con nombres de EQUIPOS (mismo formato que R2_RESULTADOS_REAL). Solo se
 // aplican sobre el sorteo real. Las semifinales (doble partido) y la final aún no tienen hueco de resultados reales.
-export const R3_RESULTADOS_REAL = {};
+// Dieciseisavos (15, 16 y 17/12/2026): 16 de 16. Fuente: notas oficiales de la RFEF del 15, 16 y 17/12 (marcador final; 🟢).
+// Desglose de prórroga y penaltis (🟡, de la crónica de la RFEF): Antequera–Villarreal, Cartagena–Sevilla y Andorra–Tenerife
+// 1-1 a los 120' (prórroga sin goles), tanda a favor del visitante en los dos últimos y del local en el primero; Cádiz–Sporting 2-2 a los 90' y 0-2 en la prórroga.
+export const R3_RESULTADOS_REAL = {
+  "Zamora CF|Real Betis": { gA: 0, gB: 3 }, // R3-01
+  "CE Europa|Málaga CF": { gA: 1, gB: 0 }, // R3-02
+  "Antequera CF|Villarreal CF": { gA: 1, gB: 1, etA: 0, etB: 0, penA: 4, penB: 2 }, // R3-03
+  "FC Cartagena|Sevilla FC": { gA: 1, gB: 1, etA: 0, etB: 0, penA: 0, penB: 2 }, // R3-04
+  "Real Zaragoza|FC Barcelona": { gA: 0, gB: 3 }, // R3-05
+  "CD Castellón|Albacete Balompié": { gA: 3, gB: 1 }, // R3-06
+  "Girona FC|Deportivo Alavés": { gA: 0, gB: 3 }, // R3-07
+  "Reus FC Reddis|Real Sociedad": { gA: 1, gB: 2 }, // R3-08
+  "CF Rayo Majadahonda|CA Osasuna": { gA: 2, gB: 1 }, // R3-09
+  "CD Mirandés|RC Deportivo": { gA: 1, gB: 2 }, // R3-10
+  "UE Sant Andreu|Valencia CF": { gA: 1, gB: 2 }, // R3-11
+  "Arosa SC|Atlético de Madrid": { gA: 0, gB: 5 }, // R3-12
+  "Cádiz CF|Real Sporting de Gijón": { gA: 2, gB: 2, etA: 0, etB: 2 }, // R3-13
+  "FC Andorra|CD Tenerife": { gA: 1, gB: 1, etA: 0, etB: 0, penA: 1, penB: 3 }, // R3-14
+  "Granada CF|Athletic Club": { gA: 0, gB: 6 }, // R3-15
+  "Real Ávila CF|Real Madrid": { gA: 1, gB: 3 }, // R3-16
+};
 export const R4_RESULTADOS_REAL = {};
 export const R5_RESULTADOS_REAL = {};

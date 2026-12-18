@@ -2269,7 +2269,31 @@ const UECL_RESULTADOS_JORNADA5_REAL = {
   "Egnatia|Kauno Žalgiris": { gl: 3, gv: 1 },
   "Mjällby|Pafos": { gl: 0, gv: 1 },
 };
-const UECL_RESULTADOS_REAL = { ...UECL_RESULTADOS_JORNADA1_REAL, ...UECL_RESULTADOS_JORNADA2_REAL, ...UECL_RESULTADOS_JORNADA3_REAL, ...UECL_RESULTADOS_JORNADA4_REAL, ...UECL_RESULTADOS_JORNADA5_REAL };
+// Resultados reales de la Jornada 6 (última) de la fase de liga UECL 2026/27, jugada el
+// jueves 17 de diciembre de 2026. Fuente: prensa (uefa.com no se pudo leer desde la sesión); lista de 18 marcadores
+// confirmada por Carlos el 18/12/2026 (🟡: pendiente de contrastar con uefa.com). 18 de 18, exactamente los que
+// UECL_JORNADA_REAL marca como jornada 6 (verificado por script).
+const UECL_RESULTADOS_JORNADA6_REAL = {
+  "Ajax|Getafe": { gl: 1, gv: 2 },
+  "Mónaco|Lincoln Red Imps": { gl: 6, gv: 0 },
+  "Atalanta|Mjällby": { gl: 4, gv: 0 },
+  "CSKA Sofia|Thun": { gl: 4, gv: 1 },
+  "Lugano|Sint-Truidense": { gl: 2, gv: 0 },
+  "Midtjylland|Hajduk Split": { gl: 0, gv: 0 },
+  "Nordsjælland|KuPS Kuopio": { gl: 5, gv: 1 },
+  "Twente|Kairat Almaty": { gl: 1, gv: 0 },
+  "Borac|Riga": { gl: 0, gv: 6 },
+  "Crvena Zvezda|Trabzonspor": { gl: 2, gv: 1 },
+  "Jablonec|Iberia Tbilisi": { gl: 1, gv: 0 },
+  "Kauno Žalgiris|Friburgo": { gl: 0, gv: 3 },
+  "Inter Escaldes|Aarhus": { gl: 0, gv: 0 },
+  "Gent|Brann": { gl: 2, gv: 0 },
+  "Pafos|Hearts": { gl: 0, gv: 2 },
+  "Panathinaikos|Brighton & Hove Albion": { gl: 1, gv: 1 },
+  "Braga|Egnatia": { gl: 4, gv: 2 },
+  "Universitatea Craiova|Copenhagen": { gl: 0, gv: 3 },
+};
+const UECL_RESULTADOS_REAL = { ...UECL_RESULTADOS_JORNADA1_REAL, ...UECL_RESULTADOS_JORNADA2_REAL, ...UECL_RESULTADOS_JORNADA3_REAL, ...UECL_RESULTADOS_JORNADA4_REAL, ...UECL_RESULTADOS_JORNADA5_REAL, ...UECL_RESULTADOS_JORNADA6_REAL };
 
 // ---- Edición tras el sorteo: intercambio de visitantes entre dos partidos ----
 // Intercambiar los visitantes de dos partidos del mismo "bloque" (mismo bombo
@@ -8444,7 +8468,7 @@ function CruceReyCard({ x, colores, origen, bloqueado, onSimular, onEditar, onQu
 const CFG_T3_REY = {
   R3: { titulo: "DIECISEISAVOS", fecha: "MIÉRCOLES 16 DE DICIEMBRE", n: 16, prev: "2ª eliminatoria", nPrev: 28, sig: "octavos", modo: "unico",
     texto: "Entran los 4 de la Supercopa (Barcelona, Real Madrid, Real Sociedad y Atlético de Madrid), que se miden a los 4 supervivientes de menor categoría; el resto, inferior contra superior hasta donde se puede. Sin grupos geográficos. Restricción UEFA: un equipo de Conference League (Getafe) no se cruza con uno de Champions o Europa League; si no se puede evitar, el cruce se rotula como inevitable. Juega en casa el de categoría inferior; con la misma, el de la primera bola." },
-  R4: { titulo: "OCTAVOS DE FINAL", fecha: "ENERO (POR CONFIRMAR)", n: 8, prev: "dieciseisavos", nPrev: 16, sig: "cuartos", modo: "unico",
+  R4: { titulo: "OCTAVOS DE FINAL", fecha: "5, 6 Y 7 DE ENERO", n: 8, prev: "dieciseisavos", nPrev: 16, sig: "cuartos", modo: "unico",
     texto: "Inferior contra superior; los de la Supercopa que sigan vivos se miden a los supervivientes de menor categoría. Juega en casa el de categoría inferior; con la misma, el de la primera bola. La fecha viene de una sola fuente." },
   R5: { titulo: "CUARTOS DE FINAL", fecha: "ENERO (POR CONFIRMAR)", n: 4, prev: "octavos", nPrev: 8, sig: "semifinales", modo: "unico",
     texto: "Inferior contra superior, sin condición para la Supercopa. Juega en casa el de categoría inferior; con la misma, el de la primera bola." },
