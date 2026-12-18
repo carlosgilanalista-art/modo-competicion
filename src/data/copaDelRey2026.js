@@ -492,7 +492,19 @@ export const R3_SORTEO_REAL = [
   { id: "R3-15", a: "R2-25", b: "R2-02" }, // Granada CF – Athletic Club
   { id: "R3-16", a: "R2-06", b: "EQ:real-madrid" }, // Real Ávila CF – Real Madrid
 ];
-export const R4_SORTEO_REAL = null;
+// Octavos: sorteo real del 18/12/2026 (RFEF, cuadro oficial leído de la imagen pasada por Carlos), 8 cruces a partido único el 5, 6 y 7/01/2027.
+// Slots: ids de los cruces de dieciseisavos (ganador real). a = equipo de la izquierda del cuadro (local si es de inferior categoría
+// o, a igual categoría, el de la primera bola). Los ids R4-01 a R4-08 siguen el orden del cuadro oficial (🔴: no consta como orden de las bolas).
+export const R4_SORTEO_REAL = [
+  { id: "R4-01", a: "R3-09", b: "R3-12" }, // CF Rayo Majadahonda – Atlético de Madrid
+  { id: "R4-02", a: "R3-02", b: "R3-16" }, // CE Europa – Real Madrid
+  { id: "R4-03", a: "R3-03", b: "R3-08" }, // Antequera CF – Real Sociedad
+  { id: "R4-04", a: "R3-13", b: "R3-05" }, // Real Sporting de Gijón – FC Barcelona
+  { id: "R4-05", a: "R3-14", b: "R3-04" }, // CD Tenerife – Sevilla FC
+  { id: "R4-06", a: "R3-06", b: "R3-01" }, // CD Castellón – Real Betis
+  { id: "R4-07", a: "R3-11", b: "R3-07" }, // Valencia CF – Deportivo Alavés
+  { id: "R4-08", a: "R3-15", b: "R3-10" }, // Athletic Club – RC Deportivo
+];
 export const R5_SORTEO_REAL = null;
 export const SF_SORTEO_REAL = null;
 

@@ -8468,7 +8468,7 @@ function CruceReyCard({ x, colores, origen, bloqueado, onSimular, onEditar, onQu
 const CFG_T3_REY = {
   R3: { titulo: "DIECISEISAVOS", fecha: "MIÉRCOLES 16 DE DICIEMBRE", n: 16, prev: "2ª eliminatoria", nPrev: 28, sig: "octavos", modo: "unico",
     texto: "Entran los 4 de la Supercopa (Barcelona, Real Madrid, Real Sociedad y Atlético de Madrid), que se miden a los 4 supervivientes de menor categoría; el resto, inferior contra superior hasta donde se puede. Sin grupos geográficos. Restricción UEFA: un equipo de Conference League (Getafe) no se cruza con uno de Champions o Europa League; si no se puede evitar, el cruce se rotula como inevitable. Juega en casa el de categoría inferior; con la misma, el de la primera bola." },
-  R4: { titulo: "OCTAVOS DE FINAL", fecha: "ENERO (POR CONFIRMAR)", n: 8, prev: "dieciseisavos", nPrev: 16, sig: "cuartos", modo: "unico",
+  R4: { titulo: "OCTAVOS DE FINAL", fecha: "5, 6 Y 7 DE ENERO", n: 8, prev: "dieciseisavos", nPrev: 16, sig: "cuartos", modo: "unico",
     texto: "Inferior contra superior; los de la Supercopa que sigan vivos se miden a los supervivientes de menor categoría. Juega en casa el de categoría inferior; con la misma, el de la primera bola. La fecha viene de una sola fuente." },
   R5: { titulo: "CUARTOS DE FINAL", fecha: "ENERO (POR CONFIRMAR)", n: 4, prev: "octavos", nPrev: 8, sig: "semifinales", modo: "unico",
     texto: "Inferior contra superior, sin condición para la Supercopa. Juega en casa el de categoría inferior; con la misma, el de la primera bola." },
