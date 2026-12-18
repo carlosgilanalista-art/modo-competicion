@@ -2709,11 +2709,115 @@ const AFC_POOL_ESTE = { plazas: AFC_ESTE, error: null };
 // vacío. Se calcula una sola vez (constante de módulo) para que la referencia
 // sea estable entre renders: useFaseLiga la usa para saber si el usuario sigue
 // en el sorteo real o se ha desviado a uno simulado.
+// Resultados reales de la fase de liga AFC Champions League Elite 2026/27 (jugados hasta el 08/12/2026). Fuente: página de la fase de liga de
+// Wikipedia (en.wikipedia.org), leída el 18/12/2026, porque the-afc.com no se pudo leer desde la sesión (🟡: pendiente de contrastar con the-afc.com).
+// Clave `local|visitante` con los nombres del código; MDn = jornada de la AFC (no coincide con el reparto de jornadas del simulador).
+// Oeste: 47 de 64 (jornadas 1, 2, 4, 5 y 6 completas y 7 de 8 de la 3.ª; Al-Nassr–Al-Wasl, aplazado al 27/12, sin jugar).
+const AFC_RESULTADOS_OESTE_REAL = {
+  "Neftchi|Al-Quwa Al-Jawiya": { gl: 1, gv: 0 }, // MD1
+  "Shabab Al-Ahli|Tractor": { gl: 1, gv: 0 }, // MD1
+  "Al-Shamal|Al-Ittihad": { gl: 1, gv: 1 }, // MD1
+  "Al-Ahli|Pakhtakor": { gl: 1, gv: 1 }, // MD1
+  "Esteghlal|Al-Sadd": { gl: 3, gv: 0 }, // MD1
+  "Al-Qadisiyah|Al-Wasl": { gl: 2, gv: 1 }, // MD1
+  "Al-Ain|Al-Nassr": { gl: 4, gv: 0 }, // MD1
+  "Al-Hilal|Al-Gharafa": { gl: 2, gv: 1 }, // MD1
+  "Pakhtakor|Al-Qadisiyah": { gl: 1, gv: 1 }, // MD2
+  "Tractor|Al-Shamal": { gl: 0, gv: 0 }, // MD2
+  "Al-Wasl|Al-Ahli": { gl: 1, gv: 3 }, // MD2
+  "Al-Quwa Al-Jawiya|Al-Ain": { gl: 1, gv: 4 }, // MD2
+  "Al-Gharafa|Esteghlal": { gl: 1, gv: 2 }, // MD2
+  "Al-Nassr|Neftchi": { gl: 3, gv: 1 }, // MD2
+  "Al-Sadd|Al-Hilal": { gl: 0, gv: 2 }, // MD2
+  "Al-Ittihad|Shabab Al-Ahli": { gl: 1, gv: 2 }, // MD2
+  "Neftchi|Al-Ittihad": { gl: 1, gv: 2 }, // MD3
+  "Al-Ahli|Al-Gharafa": { gl: 2, gv: 1 }, // MD3
+  "Al-Ain|Tractor": { gl: 2, gv: 1 }, // MD3
+  "Al-Quwa Al-Jawiya|Pakhtakor": { gl: 1, gv: 0 }, // MD3
+  "Al-Qadisiyah|Al-Sadd": { gl: 1, gv: 1 }, // MD3
+  "Shabab Al-Ahli|Esteghlal": { gl: 2, gv: 0 }, // MD3
+  "Al-Shamal|Al-Hilal": { gl: 3, gv: 1 }, // MD3
+  "Pakhtakor|Al-Nassr": { gl: 2, gv: 6 }, // MD4
+  "Tractor|Neftchi": { gl: 2, gv: 2 }, // MD4
+  "Al-Wasl|Al-Quwa Al-Jawiya": { gl: 4, gv: 3 }, // MD4
+  "Al-Sadd|Al-Ahli": { gl: 0, gv: 0 }, // MD4
+  "Al-Ittihad|Al-Ain": { gl: 1, gv: 4 }, // MD4
+  "Al-Gharafa|Al-Qadisiyah": { gl: 0, gv: 5 }, // MD4
+  "Esteghlal|Al-Shamal": { gl: 1, gv: 0 }, // MD4
+  "Al-Hilal|Shabab Al-Ahli": { gl: 2, gv: 0 }, // MD4
+  "Neftchi|Al-Hilal": { gl: 2, gv: 2 }, // MD5
+  "Al-Ain|Esteghlal": { gl: 1, gv: 1 }, // MD5
+  "Tractor|Al-Wasl": { gl: 1, gv: 5 }, // MD5
+  "Al-Shamal|Al-Ahli": { gl: 3, gv: 2 }, // MD5
+  "Al-Ittihad|Pakhtakor": { gl: 2, gv: 0 }, // MD5
+  "Al-Quwa Al-Jawiya|Al-Gharafa": { gl: 2, gv: 1 }, // MD5
+  "Shabab Al-Ahli|Al-Qadisiyah": { gl: 1, gv: 5 }, // MD5
+  "Al-Nassr|Al-Sadd": { gl: 2, gv: 1 }, // MD5
+  "Pakhtakor|Tractor": { gl: 3, gv: 2 }, // MD6
+  "Al-Wasl|Al-Ittihad": { gl: 4, gv: 2 }, // MD6
+  "Al-Qadisiyah|Al-Shamal": { gl: 3, gv: 2 }, // MD6
+  "Esteghlal|Neftchi": { gl: 1, gv: 1 }, // MD6
+  "Al-Hilal|Al-Ain": { gl: 1, gv: 0 }, // MD6
+  "Al-Sadd|Al-Quwa Al-Jawiya": { gl: 6, gv: 1 }, // MD6
+  "Al-Gharafa|Al-Nassr": { gl: 1, gv: 3 }, // MD6
+  "Al-Ahli|Shabab Al-Ahli": { gl: 4, gv: 0 }, // MD6
+};
+// Este: 48 de 64 (jornadas 1 a 6 completas).
+const AFC_RESULTADOS_ESTE_REAL = {
+  "Kashima Antlers|Newcastle United Jets": { gl: 7, gv: 1 }, // MD1
+  "Daejeon Hana Citizen|Kyoto Sanga": { gl: 1, gv: 0 }, // MD1
+  "Gamba Osaka|Cong An Ha Noi": { gl: 4, gv: 1 }, // MD1
+  "Ratchaburi|Shanghai Port": { gl: 4, gv: 6 }, // MD1
+  "Johor Darul Takzim|Buriram United": { gl: 1, gv: 1 }, // MD1
+  "Beijing Guoan|Pohang Steelers": { gl: 3, gv: 1 }, // MD1
+  "Jeonbuk Hyundai Motors|Kashiwa Reysol": { gl: 2, gv: 1 }, // MD1
+  "Port|Vissel Kobe": { gl: 1, gv: 2 }, // MD1
+  "Newcastle United Jets|Gamba Osaka": { gl: 1, gv: 3 }, // MD2
+  "Kyoto Sanga|Ratchaburi": { gl: 1, gv: 0 }, // MD2
+  "Pohang Steelers|Johor Darul Takzim": { gl: 0, gv: 2 }, // MD2
+  "Shanghai Port|Daejeon Hana Citizen": { gl: 1, gv: 1 }, // MD2
+  "Buriram United|Beijing Guoan": { gl: 0, gv: 1 }, // MD2
+  "Cong An Ha Noi|Kashima Antlers": { gl: 0, gv: 1 }, // MD2
+  "Vissel Kobe|Jeonbuk Hyundai Motors": { gl: 2, gv: 0 }, // MD2
+  "Kashiwa Reysol|Port": { gl: 5, gv: 1 }, // MD2
+  "Shanghai Port|Cong An Ha Noi": { gl: 2, gv: 3 }, // MD3
+  "Johor Darul Takzim|Port": { gl: 3, gv: 0 }, // MD3
+  "Daejeon Hana Citizen|Vissel Kobe": { gl: 0, gv: 1 }, // MD3
+  "Kyoto Sanga|Newcastle United Jets": { gl: 5, gv: 2 }, // MD3
+  "Beijing Guoan|Jeonbuk Hyundai Motors": { gl: 2, gv: 2 }, // MD3
+  "Ratchaburi|Kashiwa Reysol": { gl: 0, gv: 0 }, // MD3
+  "Kashima Antlers|Pohang Steelers": { gl: 3, gv: 0 }, // MD3
+  "Gamba Osaka|Buriram United": { gl: 1, gv: 1 }, // MD3
+  "Newcastle United Jets|Shanghai Port": { gl: 2, gv: 4 }, // MD4
+  "Jeonbuk Hyundai Motors|Johor Darul Takzim": { gl: 2, gv: 0 }, // MD4
+  "Vissel Kobe|Ratchaburi": { gl: 3, gv: 2 }, // MD4
+  "Kashiwa Reysol|Daejeon Hana Citizen": { gl: 2, gv: 0 }, // MD4
+  "Port|Beijing Guoan": { gl: 7, gv: 4 }, // MD4
+  "Cong An Ha Noi|Kyoto Sanga": { gl: 0, gv: 0 }, // MD4
+  "Pohang Steelers|Gamba Osaka": { gl: 3, gv: 3 }, // MD4
+  "Buriram United|Kashima Antlers": { gl: 0, gv: 0 }, // MD4
+  "Newcastle United Jets|Kashiwa Reysol": { gl: 1, gv: 2 }, // MD5
+  "Daejeon Hana Citizen|Beijing Guoan": { gl: 3, gv: 2 }, // MD5
+  "Kyoto Sanga|Pohang Steelers": { gl: 1, gv: 0 }, // MD5
+  "Shanghai Port|Buriram United": { gl: 3, gv: 1 }, // MD5
+  "Ratchaburi|Johor Darul Takzim": { gl: 1, gv: 1 }, // MD5
+  "Cong An Ha Noi|Vissel Kobe": { gl: 3, gv: 1 }, // MD5
+  "Kashima Antlers|Jeonbuk Hyundai Motors": { gl: 3, gv: 0 }, // MD5
+  "Gamba Osaka|Port": { gl: 2, gv: 0 }, // MD5
+  "Vissel Kobe|Newcastle United Jets": { gl: 1, gv: 0 }, // MD6
+  "Kashiwa Reysol|Cong An Ha Noi": { gl: 5, gv: 0 }, // MD6
+  "Pohang Steelers|Shanghai Port": { gl: 2, gv: 1 }, // MD6
+  "Johor Darul Takzim|Daejeon Hana Citizen": { gl: 3, gv: 1 }, // MD6
+  "Beijing Guoan|Ratchaburi": { gl: 0, gv: 1 }, // MD6
+  "Buriram United|Kyoto Sanga": { gl: 1, gv: 0 }, // MD6
+  "Jeonbuk Hyundai Motors|Gamba Osaka": { gl: 1, gv: 0 }, // MD6
+  "Port|Kashima Antlers": { gl: 1, gv: 1 }, // MD6
+};
 const AFC_SORTEO_REAL_OESTE = sorteoRealFaseLigaAFC(AFC_OESTE, FL_CFG_AFC);
 const AFC_SORTEO_REAL_ESTE = sorteoRealFaseLigaAFC(AFC_ESTE, FL_CFG_AFC);
 function useAFCChampionsElite() {
-  const oeste = useFaseLiga(AFC_POOL_OESTE, FL_CFG_AFC, AFC_SORTEO_REAL_OESTE);
-  const este = useFaseLiga(AFC_POOL_ESTE, FL_CFG_AFC, AFC_SORTEO_REAL_ESTE);
+  const oeste = useFaseLiga(AFC_POOL_OESTE, FL_CFG_AFC, AFC_SORTEO_REAL_OESTE, AFC_RESULTADOS_OESTE_REAL);
+  const este = useFaseLiga(AFC_POOL_ESTE, FL_CFG_AFC, AFC_SORTEO_REAL_ESTE, AFC_RESULTADOS_ESTE_REAL);
   // Toda la competición = las fases de liga de las dos regiones (las eliminatorias aún no están en el simulador).
   const restaurarCompeticion = () => { oeste.restaurarFase(); este.restaurarFase(); };
   const iniciarCadena = useSimularEnCadena(() => {
