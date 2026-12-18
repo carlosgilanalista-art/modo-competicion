@@ -2269,7 +2269,31 @@ const UECL_RESULTADOS_JORNADA5_REAL = {
   "Egnatia|Kauno Žalgiris": { gl: 3, gv: 1 },
   "Mjällby|Pafos": { gl: 0, gv: 1 },
 };
-const UECL_RESULTADOS_REAL = { ...UECL_RESULTADOS_JORNADA1_REAL, ...UECL_RESULTADOS_JORNADA2_REAL, ...UECL_RESULTADOS_JORNADA3_REAL, ...UECL_RESULTADOS_JORNADA4_REAL, ...UECL_RESULTADOS_JORNADA5_REAL };
+// Resultados reales de la Jornada 6 (última) de la fase de liga UECL 2026/27, jugada el
+// jueves 17 de diciembre de 2026. Fuente: prensa (uefa.com no se pudo leer desde la sesión); lista de 18 marcadores
+// confirmada por Carlos el 18/12/2026 (🟡: pendiente de contrastar con uefa.com). 18 de 18, exactamente los que
+// UECL_JORNADA_REAL marca como jornada 6 (verificado por script).
+const UECL_RESULTADOS_JORNADA6_REAL = {
+  "Ajax|Getafe": { gl: 1, gv: 2 },
+  "Mónaco|Lincoln Red Imps": { gl: 6, gv: 0 },
+  "Atalanta|Mjällby": { gl: 4, gv: 0 },
+  "CSKA Sofia|Thun": { gl: 4, gv: 1 },
+  "Lugano|Sint-Truidense": { gl: 2, gv: 0 },
+  "Midtjylland|Hajduk Split": { gl: 0, gv: 0 },
+  "Nordsjælland|KuPS Kuopio": { gl: 5, gv: 1 },
+  "Twente|Kairat Almaty": { gl: 1, gv: 0 },
+  "Borac|Riga": { gl: 0, gv: 6 },
+  "Crvena Zvezda|Trabzonspor": { gl: 2, gv: 1 },
+  "Jablonec|Iberia Tbilisi": { gl: 1, gv: 0 },
+  "Kauno Žalgiris|Friburgo": { gl: 0, gv: 3 },
+  "Inter Escaldes|Aarhus": { gl: 0, gv: 0 },
+  "Gent|Brann": { gl: 2, gv: 0 },
+  "Pafos|Hearts": { gl: 0, gv: 2 },
+  "Panathinaikos|Brighton & Hove Albion": { gl: 1, gv: 1 },
+  "Braga|Egnatia": { gl: 4, gv: 2 },
+  "Universitatea Craiova|Copenhagen": { gl: 0, gv: 3 },
+};
+const UECL_RESULTADOS_REAL = { ...UECL_RESULTADOS_JORNADA1_REAL, ...UECL_RESULTADOS_JORNADA2_REAL, ...UECL_RESULTADOS_JORNADA3_REAL, ...UECL_RESULTADOS_JORNADA4_REAL, ...UECL_RESULTADOS_JORNADA5_REAL, ...UECL_RESULTADOS_JORNADA6_REAL };
 
 // ---- Edición tras el sorteo: intercambio de visitantes entre dos partidos ----
 // Intercambiar los visitantes de dos partidos del mismo "bloque" (mismo bombo
